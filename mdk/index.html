@@ -16,58 +16,56 @@
 <style>
 :root{--bg:#101010;--card:#1c1c1e;--card2:#26262a;--tx:#f2f2f2;--sub:#9a9aa0;--ac:#5ee0a0;--ac-tx:#06251a;--warn:#ffb340;--err:#ff6b6b;--line:#333338}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:15px;line-height:1.55}
-body{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 40px);max-width:640px;margin:0 auto}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-h1{font-size:20px;margin:0;font-weight:700}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:15px;line-height:1.5}
+#app{height:100vh;height:100dvh;max-width:640px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 10px);gap:10px}
 button,select,input,textarea{font:inherit;color:inherit}
 button{border:0;border-radius:12px;padding:10px 14px;background:var(--card2);color:var(--tx);cursor:pointer}
-button:disabled{opacity:.4}
 button.pri{background:var(--ac);color:var(--ac-tx);font-weight:700}
 button.ghost{background:transparent;border:1px solid var(--line)}
-button.sm{padding:6px 10px;font-size:13px;border-radius:9px}
-.panel{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
-.panel h2{font-size:14px;margin:0 0 8px;color:var(--sub);font-weight:600}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.row>*{min-width:0}
+button.sm{padding:7px 11px;font-size:13px;border-radius:10px}
+.top{display:flex;align-items:center;gap:10px;flex:none}
+.top h1{font-size:18px;margin:0;font-weight:700;flex:1}
+.cntbox{font-size:13px;color:var(--sub)}
+.cntbox b{color:var(--ac);font-size:16px}
+.bar{display:flex;gap:8px;flex:none}
+.bar button{flex:1;padding:12px 8px}
+.msg{flex:none;background:#2b2417;color:var(--warn);border-radius:10px;padding:7px 10px;font-size:12px;max-height:3.9em;overflow:hidden}
+.msg.err{background:#2b1a1a;color:var(--err)}
+.chips{display:flex;gap:6px;flex:none}
+.chip{flex:1;padding:6px 4px;border-radius:99px;background:var(--card);font-size:12px;border:1px solid transparent;white-space:nowrap}
+.chip.on{border-color:var(--ac);color:var(--ac)}
+.list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:8px 10px;flex:none}
+.row img{width:46px;height:46px;object-fit:cover;border-radius:9px;background:#000;flex:none}
+.row .info{flex:1;min-width:0}
+.ti{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:12px;color:var(--sub);display:flex;gap:8px;white-space:nowrap;overflow:hidden}
+.no{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;background:var(--ac);color:var(--ac-tx);font-weight:700;font-size:12px;padding:0 6px;flex:none}
+.empty{margin:auto;text-align:center;color:var(--sub);font-size:13px;padding:0 20px}
+.listed{opacity:.55}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.sheet{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 10px);gap:8px;z-index:5}
+.sheet-head{display:flex;align-items:center;gap:10px;flex:none}
+.sheet-head h2{font-size:16px;margin:0;flex:1;font-weight:700}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet-foot{flex:none;display:flex;flex-direction:column;gap:6px}
+.sheet-foot .r{display:flex;gap:6px}
+.sheet-foot .r button{flex:1;padding:9px 4px;font-size:13px}
+.photos{display:flex;gap:6px;overflow-x:auto}
+.photos img{height:64px;border-radius:9px;flex:none}
+label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
+.cnt{float:right}.cnt.over{color:var(--err)}
 input[type=text],input[type=password],input[type=number],select,textarea{width:100%;background:#0f0f10;border:1px solid var(--line);border-radius:10px;padding:9px 10px;outline:none}
-textarea{min-height:150px;resize:vertical}
+textarea{min-height:120px;resize:none}
 input:focus,select:focus,textarea:focus{border-color:var(--ac)}
 .note{color:var(--sub);font-size:13px}
-.msg{background:#2b2417;color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
-.msg.err{background:#2b1a1a;color:var(--err)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
-.chip{padding:5px 11px;border-radius:99px;background:var(--card);font-size:13px;border:1px solid transparent}
-.chip.on{border-color:var(--ac);color:var(--ac)}
-.today{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.today b{color:var(--ac)}
-.card{background:var(--card);border-radius:16px;margin-bottom:10px;overflow:hidden}
-.head{display:flex;gap:10px;padding:10px;align-items:center}
-.th{display:flex;gap:3px;flex:none}
-.th img{width:52px;height:52px;object-fit:cover;border-radius:9px;background:#000;display:block}
-.th .more{width:52px;height:52px;border-radius:9px;background:var(--card2);display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px}
-.info{flex:1;min-width:0}
-.ti{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta{font-size:12px;color:var(--sub);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.no{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;background:var(--ac);color:var(--ac-tx);font-weight:700;font-size:12px;padding:0 6px}
-.body{padding:0 12px 12px;border-top:1px solid var(--line)}
-.body label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
-.photos{display:flex;gap:6px;overflow-x:auto;padding:10px 0 0}
-.photos img{height:84px;border-radius:9px}
-.cnt{float:right}
-.cnt.over{color:var(--err)}
-.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .caut{background:#2b2417;color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:10px}
-.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
-@keyframes sp{to{transform:rotate(360deg)}}
-.listed{opacity:.55}
-.empty{text-align:center;color:var(--sub);padding:28px 8px}
-.foot{text-align:center;color:var(--sub);font-size:12px;margin-top:18px}
+.two{display:flex;gap:8px}.two>div{flex:1;min-width:0}
 </style>
 </head>
 <body>
-<header><h1>まとめて下書き</h1><button class="ghost sm" id="gear">設定</button></header>
-<main id="app"></main>
+<div id="app"></div>
 <script>
 (function(){
 'use strict';
@@ -109,14 +107,13 @@ const state={
   perDay:store.get('perday',8),
   items:[],
   filter:'all',
-  open:{},
-  showSettings:false,
+  sheet:null,
   running:false,
   stop:false,
   msg:'',
   msgErr:false
 };
-state.showSettings=!state.key;
+state.sheet=state.key?null:'settings';
 
 // 保存データの読み込み（写真本体は保存しない。未処理は捨てる）
 (function load(){
@@ -275,7 +272,7 @@ async function addFiles(files){
 }
 async function runQueue(){
   if(state.running)return;
-  if(!state.key||!state.model){state.showSettings=true;state.msg='先に設定でAPIキーとモデルを入れてください。';state.msgErr=true;render();return;}
+  if(!state.key||!state.model){state.sheet='settings';state.msg='先に設定でAPIキーとモデルを入れてください。';state.msgErr=true;render();return;}
   state.running=true;state.stop=false;state.msg='';render();
   try{
     for(;;){
@@ -288,7 +285,7 @@ async function runQueue(){
       }catch(e){
         if(e.quotaDay){it.status='wait';state.msg=e.message+'。残りは待ちのままです。時間をおいて、もう一度「下書きを作る」を押してください。';state.msgErr=true;break;}
         it.status='err';it.err=e.message||String(e);
-        if(/APIキー/.test(it.err)){state.msg=it.err;state.msgErr=true;state.showSettings=true;break;}
+        if(/APIキー/.test(it.err)){state.msg=it.err;state.msgErr=true;state.sheet='settings';break;}
       }
       persist();render();
       await sleep(4500);
@@ -333,77 +330,73 @@ async function copyText(t,btn){
   const old=btn.textContent;btn.textContent=ok?'コピーしました':'コピーできません';
   setTimeout(()=>{btn.textContent=old;},1200);
 }
-function thumbs(it){
-  const n=it.photos.length;
-  const shown=it.photos.slice(0,2).map(p=>h('img',{src:p.thumb,alt:''}));
-  if(n>2)shown.push(h('div',{class:'more'},'+'+(n-2)));
-  return h('div',{class:'th'},shown);
-}
-function card(it,no,prevOk){
+function rowEl(it,no){
   const d=it.draft;
-  const open=!!state.open[it.id];
-  const head=h('div',{class:'head',onclick:()=>{state.open[it.id]=!state.open[it.id];render();}},
-    thumbs(it),
-    h('div',{class:'info'},
-      h('div',{class:'ti'},
-        it.status==='run'?[h('span',{class:'spin'}),' 作成中…']:
-        it.status==='wait'?'待ち（'+it.photos.length+'枚）':
-        it.status==='err'?'失敗':
-        (d.title||'（タイトルなし）')),
-      h('div',{class:'meta'},
-        no?h('span',{class:'no'},no):null,
-        d&&it.status==='done'?[h('span',null,d.price.toLocaleString()+'円'),h('span',null,'売れやすさ '+'★'.repeat(d.sellChance)+'☆'.repeat(3-d.sellChance)),d.caution?h('span',{style:'color:var(--warn)'},'要確認'):null,(d.sellable?null:h('span',{style:'color:var(--err)'},'出品向きでない'))]:null,
-        it.status==='err'?h('span',{style:'color:var(--err)'},it.err.slice(0,50)):null,
-        it.listedAt?h('span',null,'出品済み '+it.listedAt):null)));
-  const c=h('div',{class:'card'+(it.listedAt?' listed':'')},head);
-  if(!open)return c;
-  const b=h('div',{class:'body'});
-  b.append(h('div',{class:'photos'},it.photos.map(p=>h('img',{src:p.thumb,alt:''}))));
+  const title=it.status==='run'?[h('span',{class:'spin'}),' 作成中…']:it.status==='wait'?'待ち（'+it.photos.length+'枚）':it.status==='err'?'失敗（タップで確認）':(d.title||'（タイトルなし）');
+  const meta=[];
+  if(no)meta.push(h('span',{class:'no'},no));
+  if(d&&it.status==='done'){
+    meta.push(h('span',null,d.price.toLocaleString()+'円'),h('span',null,'★'.repeat(d.sellChance)+'☆'.repeat(3-d.sellChance)));
+    if(d.caution)meta.push(h('span',{style:'color:var(--warn)'},'要確認'));
+    if(!d.sellable)meta.push(h('span',{style:'color:var(--err)'},'出品向きでない'));
+  }
+  if(it.listedAt)meta.push(h('span',null,'出品済み '+it.listedAt));
+  if(it.photos.length>1)meta.push(h('span',null,it.photos.length+'枚'));
+  const r=h('div',{class:'row'+(it.listedAt?' listed':''),onclick:()=>{state.sheet=it.id;render();}},
+    h('img',{src:it.photos[0].thumb,alt:''}),
+    h('div',{class:'info'},h('div',{class:'ti'},title),h('div',{class:'meta'},meta)));
+  return r;
+}
+function closeSheet(){state.sheet=null;render();}
+function detailSheet(it){
+  const d=it.draft;
+  const idx=state.items.indexOf(it);
+  const head=h('div',{class:'sheet-head'},h('h2',null,it.status==='done'?'下書き':it.status==='err'?'失敗':'待ち'),h('button',{class:'ghost sm',onclick:closeSheet},'閉じる'));
+  const body=h('div',{class:'sheet-body'});
+  const foot=h('div',{class:'sheet-foot'});
+  body.append(h('div',{class:'photos'},it.photos.map(p=>h('img',{src:p.thumb,alt:''}))));
+  const mk=(label,fn,cls)=>{const x=h('button',{class:cls||''},label);x.addEventListener('click',()=>fn(x));return x;};
+  const del=()=>{state.items=state.items.filter(i=>i.id!==it.id);state.sheet=null;persist();render();};
   if(it.status==='done'&&d){
     const tcnt=h('span',{class:'cnt'+(d.title.length>40?' over':'')},d.title.length+'/40');
     const dcnt=h('span',{class:'cnt'+(d.description.length>1000?' over':'')},d.description.length+'/1000');
+    const sel=h('select',{onchange:e=>{d.condition=e.target.value;persist();}},CONDS.map(x=>h('option',{value:x},x)));sel.value=d.condition;
     [
       h('label',null,'タイトル',tcnt),
       h('input',{type:'text',value:d.title,oninput:e=>{d.title=e.target.value;tcnt.textContent=d.title.length+'/40';tcnt.className='cnt'+(d.title.length>40?' over':'');persist();}}),
       h('label',null,'説明文',dcnt),
       h('textarea',{value:d.description,oninput:e=>{d.description=e.target.value;dcnt.textContent=d.description.length+'/1000';dcnt.className='cnt'+(d.description.length>1000?' over':'');persist();}}),
-      h('label',null,'価格（円）'+(d.priceLow&&d.priceHigh?'　相場の幅の目安 '+d.priceLow.toLocaleString()+'〜'+d.priceHigh.toLocaleString()+'円':'')),
-      h('input',{type:'number',inputmode:'numeric',value:d.price,oninput:e=>{d.price=Number(e.target.value)||0;persist();}}),
-      h('label',null,'商品の状態'),
-      (()=>{const s=h('select',{onchange:e=>{d.condition=e.target.value;persist();}},CONDS.map(x=>h('option',{value:x},x)));s.value=d.condition;return s;})(),
-      d.sizeNote?h('div',{class:'note',style:'margin-top:10px'},'大きさの目安：'+d.sizeNote):null,
+      h('div',{class:'two'},
+        h('div',null,h('label',null,'価格（円）'),h('input',{type:'number',inputmode:'numeric',value:d.price,oninput:e=>{d.price=Number(e.target.value)||0;persist();}})),
+        h('div',null,h('label',null,'商品の状態'),sel)),
+      (d.priceLow&&d.priceHigh)?h('div',{class:'note',style:'margin-top:6px'},'相場の幅の目安：'+d.priceLow.toLocaleString()+'〜'+d.priceHigh.toLocaleString()+'円'):null,
+      d.sizeNote?h('div',{class:'note'},'大きさの目安：'+d.sizeNote):null,
       d.category?h('div',{class:'note'},'カテゴリの目安：'+d.category):null,
       d.caution?h('div',{class:'caut'},d.caution):null
-    ].filter(Boolean).forEach(x=>b.append(x));
-    const bt=h('div',{class:'btns'});
-    const mk=(label,fn,cls)=>{const x=h('button',{class:'sm '+(cls||'')},label);x.addEventListener('click',()=>fn(x));return x;};
-    bt.append(
-      mk('タイトルをコピー',x=>copyText(d.title,x)),
-      mk('説明文をコピー',x=>copyText(d.description,x)),
-      mk('価格をコピー',x=>copyText(String(d.price),x)),
-      mk('全部コピー',x=>copyText(d.title+'\n\n'+d.description+'\n\n'+d.price+'円　'+d.condition,x),'pri')
-    );
-    b.append(bt);
-    const bt2=h('div',{class:'btns'});
-    bt2.append(
-      mk(it.listedAt?'出品済みを取り消す':'出品した',()=>{it.listedAt=it.listedAt?null:todayStr();persist();render();},it.listedAt?'ghost':'pri'),
-      mk('作り直す',()=>regenerate(it),'ghost'),
-      mk('消す',()=>{state.items=state.items.filter(i=>i.id!==it.id);persist();render();},'ghost')
-    );
-    b.append(bt2);
+    ].filter(Boolean).forEach(x=>body.append(x));
+    foot.append(
+      mk('全部コピー',x=>copyText(d.title+'\n\n'+d.description+'\n\n'+d.price+'円　'+d.condition,x),'pri'),
+      h('div',{class:'r'},
+        mk('タイトル',x=>copyText(d.title,x)),
+        mk('説明文',x=>copyText(d.description,x)),
+        mk('価格',x=>copyText(String(d.price),x))),
+      h('div',{class:'r'},
+        mk(it.listedAt?'出品済みを戻す':'出品した',()=>{it.listedAt=it.listedAt?null:todayStr();persist();state.sheet=null;render();},it.listedAt?'ghost':''),
+        mk('作り直す',()=>{regenerate(it);if(it.status==='wait')state.sheet=null;render();},'ghost'),
+        mk('消す',del,'ghost')));
   }else{
-    if(it.status==='err')b.append(h('div',{class:'caut',style:'color:var(--err)'},it.err));
-    const bt=h('div',{class:'btns'});
-    if(prevOk&&(it.status==='wait'||it.status==='err'))bt.append(h('button',{class:'sm',onclick:()=>mergeUp(it.id)},'上と同じ物にまとめる'));
-    if(it.status==='err')bt.append(h('button',{class:'sm',onclick:()=>regenerate(it)},'もう一度'));
-    if(it.status!=='run')bt.append(h('button',{class:'sm ghost',onclick:()=>{state.items=state.items.filter(i=>i.id!==it.id);persist();render();}},'消す'));
-    b.append(bt);
+    if(it.status==='err')body.append(h('div',{class:'caut',style:'color:var(--err)'},it.err));
+    else body.append(h('div',{class:'note',style:'margin-top:12px'},lines('まだ下書きを作っていません。同じ物の写真が上の行にあるときは、「上と同じ物にまとめる」で1つにできます。')));
+    const r=h('div',{class:'r'});
+    if(idx>0&&(it.status==='wait'||it.status==='err'))r.append(mk('上と同じ物にまとめる',()=>{state.sheet=null;mergeUp(it.id);},'pri'));
+    if(it.status==='err')r.append(mk('もう一度',()=>{regenerate(it);state.sheet=null;render();}));
+    if(it.status!=='run')r.append(mk('消す',del,'ghost'));
+    foot.append(r);
   }
-  c.append(b);
-  return c;
+  return h('div',{class:'sheet'},head,body,foot);
 }
-function settingsPanel(){
-  const keyIn=h('input',{type:'password',value:state.key,placeholder:'AIza…',autocomplete:'off',oninput:e=>{state.key=e.target.value.trim();store.set('key',state.key);}});
+function settingsSheet(){
+  const keyIn=h('input',{type:'password',value:state.key,placeholder:'AIza… / AQ.…',autocomplete:'off',oninput:e=>{state.key=e.target.value.trim();store.set('key',state.key);}});
   const status=h('div',{class:'note',style:'margin-top:8px'});
   const sel=h('select',{onchange:e=>{state.model=e.target.value;store.set('model',state.model);}});
   const fill=()=>{sel.innerHTML='';const list=state.models.slice();if(state.model&&!list.includes(state.model))list.unshift(state.model);if(!list.length)sel.append(h('option',{value:''},'（接続テストで選べます）'));list.forEach(m=>sel.append(h('option',{value:m},m)));sel.value=state.model||'';};
@@ -419,66 +412,61 @@ function settingsPanel(){
       fill();status.textContent='接続できました。モデル：'+state.model;
     }catch(e){status.textContent=e.message;}
   }},'接続テスト');
-  return h('div',{class:'panel'},
-    h('h2',null,'設定'),
-    h('label',{class:'note'},'Gemini APIキー（この端末の中だけに保存されます）'),keyIn,
-    h('div',{class:'row',style:'margin-top:10px'},test),
-    status,
-    h('label',{class:'note',style:'display:block;margin-top:12px'},'モデル（接続テストで自動で選ばれます）'),sel,
-    h('label',{class:'note',style:'display:block;margin-top:12px'},'1日に出す数の目安（メルカリの出品制限を避けるため）'),
+  const body=h('div',{class:'sheet-body'},
+    h('label',null,'Gemini APIキー（この端末の中だけに保存されます）'),keyIn,
+    h('div',{style:'margin-top:10px'},test),status,
+    h('label',null,'モデル（接続テストで自動で選ばれます）'),sel,
+    h('label',null,'1日に出す数の目安（メルカリの出品制限を避けるため）'),
     h('input',{type:'number',inputmode:'numeric',value:state.perDay,oninput:e=>{state.perDay=Math.max(1,Number(e.target.value)||8);store.set('perday',state.perDay);}}),
-    h('div',{class:'note',style:'margin-top:8px'},lines('メルカリは出品数の上限を公表していません。売れた割合が低いと制限されやすいので、少しずつ出してください。'))
-  );
+    h('div',{class:'note',style:'margin-top:12px'},lines('メルカリは出品数の上限を公表していません。売れた割合が低いと制限されやすいので、少しずつ出してください。')),
+    h('div',{class:'note',style:'margin-top:12px'},lines('下書きはAIの案です。価格や状態は、メルカリの「相場検索」と実物で確かめてから出してください。出品の登録は、ご自身で行います。')));
+  return h('div',{class:'sheet'},h('div',{class:'sheet-head'},h('h2',null,'設定'),h('button',{class:'ghost sm',onclick:closeSheet},'閉じる')),body);
 }
 function render(){
   const app=document.getElementById('app');
-  const keepScroll=window.scrollY;
+  const oldList=app.querySelector('.list'),oldSb=app.querySelector('.sheet-body');
+  const ls=oldList?oldList.scrollTop:0,ss=oldSb?oldSb.scrollTop:0;
   app.innerHTML='';
-  if(state.showSettings)app.append(settingsPanel());
-  if(state.msg)app.append(h('div',{class:'msg'+(state.msgErr?' err':'')},state.msg));
-
-  const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{addFiles(e.target.files);e.target.value='';}});
   const waiting=state.items.filter(i=>i.status==='wait'&&i.photos.every(p=>p.full)).length;
-  const running=state.items.filter(i=>i.status==='run').length;
-  const doneN=state.items.filter(i=>i.status==='done').length;
-  app.append(h('div',{class:'panel'},
-    h('div',{class:'row'},
-      h('button',{class:'pri',onclick:()=>file.click()},'写真を選ぶ（まとめて選べます）'),file),
-    h('div',{class:'note',style:'margin-top:8px'},lines('1個ずつ撮った写真を、何枚でもまとめて入れられます。写真1枚が1個の物になります。同じ物を何枚か撮ったときは、あとで「上と同じ物」でまとめます。')),
-    (waiting||state.running)?h('div',{class:'row',style:'margin-top:12px'},
-      state.running?h('button',{class:'ghost',onclick:()=>{state.stop=true;state.msg='今の1個が終わったら止まります。';state.msgErr=false;render();}},'止める'):h('button',{class:'pri',onclick:runQueue},'下書きを作る（待ち '+waiting+'個）'),
-      state.running?h('span',{class:'note'},'作成中… 完了 '+doneN+'個／待ち '+waiting+'個'):null):null));
-
   const {pend,done,listed}=order();
   const picks=Math.max(0,state.perDay-listedToday());
-  app.append(h('div',{class:'panel today'},
-    h('div',null,'今日出した ',h('b',null,listedToday()),' ／ 目安 '+state.perDay+'個'),
-    h('div',{class:'note'},done.length?('おすすめ順の上 '+Math.min(picks,done.length)+'個から'):'')));
+
+  app.append(h('div',{class:'top'},
+    h('h1',null,'まとめて下書き'),
+    h('div',{class:'cntbox'},'今日 ',h('b',null,listedToday()),' / '+state.perDay),
+    h('button',{class:'ghost sm',onclick:()=>{state.sheet='settings';render();}},'設定')));
+
+  const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{addFiles(e.target.files);e.target.value='';}});
+  const bar=h('div',{class:'bar'},
+    h('button',{class:waiting||state.running?'':'pri',onclick:()=>file.click()},'写真を選ぶ'),file);
+  if(state.running)bar.append(h('button',{class:'ghost',onclick:()=>{state.stop=true;state.msg='今の1個が終わったら止まります。';state.msgErr=false;render();}},'止める'));
+  else if(waiting)bar.append(h('button',{class:'pri',onclick:runQueue},'下書きを作る（'+waiting+'）'));
+  app.append(bar);
+
+  if(state.msg)app.append(h('div',{class:'msg'+(state.msgErr?' err':'')},state.msg));
 
   const chips=[['all','全部'],['pick','おすすめ順'],['listed','出品済み'],['check','要確認']];
   app.append(h('div',{class:'chips'},chips.map(([k,l])=>h('button',{class:'chip'+(state.filter===k?' on':''),onclick:()=>{state.filter=k;render();}},l))));
 
-  let shown=[];
-  if(state.filter==='all'){shown=[].concat(pend,done,listed);}
+  let shown;
+  if(state.filter==='all')shown=[].concat(pend,done,listed);
   else if(state.filter==='pick')shown=done;
   else if(state.filter==='listed')shown=listed;
   else shown=done.filter(i=>i.draft&&(i.draft.caution||!i.draft.sellable));
-  if(!state.items.length){
-    app.append(h('div',{class:'empty'},lines('まだ写真がありません。「写真を選ぶ」から入れてください。')));
-  }else if(!shown.length){
-    app.append(h('div',{class:'empty'},'ここに出す物はありません。'));
+  const list=h('div',{class:'list'});
+  if(!state.items.length)list.append(h('div',{class:'empty'},lines('「写真を選ぶ」から、1個ずつ撮った写真をまとめて入れてください。写真1枚が1個の物になります。同じ物の写真は、あとで「上と同じ物」でまとめられます。')));
+  else if(!shown.length)list.append(h('div',{class:'empty'},'ここに出す物はありません。'));
+  shown.forEach(it=>{const pos=done.indexOf(it);list.append(rowEl(it,(pos>=0&&pos<picks)?pos+1:null));});
+  app.append(list);
+  list.scrollTop=ls;
+
+  if(state.sheet==='settings'){app.append(settingsSheet());}
+  else if(state.sheet){
+    const it=state.items.find(i=>i.id===state.sheet);
+    if(it){const sh=detailSheet(it);app.append(sh);const sb=sh.querySelector('.sheet-body');if(sb)sb.scrollTop=ss;}
+    else state.sheet=null;
   }
-  const all=state.items;
-  shown.forEach(it=>{
-    const pos=done.indexOf(it);
-    const no=(pos>=0&&pos<picks)?pos+1:null;
-    const gi=all.indexOf(it);
-    app.append(card(it,no,gi>0));
-  });
-  app.append(h('div',{class:'foot'},lines('下書きはAIの案です。価格や状態は、メルカリの「相場検索」と実物で確かめてから出してください。出品の登録は、ご自身で行います。')));
-  window.scrollTo(0,keepScroll);
 }
-document.getElementById('gear').addEventListener('click',()=>{state.showSettings=!state.showSettings;render();});
 render();
 })();
 </script>
