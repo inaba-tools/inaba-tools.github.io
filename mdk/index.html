@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="下書き">
+<meta name="theme-color" content="#101010">
+<meta http-equiv="Cache-Control" content="no-cache">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>まとめて下書き</title>
+<style>
+:root{--bg:#101010;--card:#1c1c1e;--card2:#26262a;--tx:#f2f2f2;--sub:#9a9aa0;--ac:#5ee0a0;--ac-tx:#06251a;--warn:#ffb340;--err:#ff6b6b;--line:#333338}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:15px;line-height:1.55}
+body{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 40px);max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:20px;margin:0;font-weight:700}
+button,select,input,textarea{font:inherit;color:inherit}
+button{border:0;border-radius:12px;padding:10px 14px;background:var(--card2);color:var(--tx);cursor:pointer}
+button:disabled{opacity:.4}
+button.pri{background:var(--ac);color:var(--ac-tx);font-weight:700}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.sm{padding:6px 10px;font-size:13px;border-radius:9px}
+.panel{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+.panel h2{font-size:14px;margin:0 0 8px;color:var(--sub);font-weight:600}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{min-width:0}
+input[type=text],input[type=password],input[type=number],select,textarea{width:100%;background:#0f0f10;border:1px solid var(--line);border-radius:10px;padding:9px 10px;outline:none}
+textarea{min-height:150px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--ac)}
+.note{color:var(--sub);font-size:13px}
+.msg{background:#2b2417;color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.msg.err{background:#2b1a1a;color:var(--err)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.chip{padding:5px 11px;border-radius:99px;background:var(--card);font-size:13px;border:1px solid transparent}
+.chip.on{border-color:var(--ac);color:var(--ac)}
+.today{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.today b{color:var(--ac)}
+.card{background:var(--card);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.head{display:flex;gap:10px;padding:10px;align-items:center}
+.th{display:flex;gap:3px;flex:none}
+.th img{width:52px;height:52px;object-fit:cover;border-radius:9px;background:#000;display:block}
+.th .more{width:52px;height:52px;border-radius:9px;background:var(--card2);display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px}
+.info{flex:1;min-width:0}
+.ti{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:12px;color:var(--sub);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.no{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;background:var(--ac);color:var(--ac-tx);font-weight:700;font-size:12px;padding:0 6px}
+.body{padding:0 12px 12px;border-top:1px solid var(--line)}
+.body label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
+.photos{display:flex;gap:6px;overflow-x:auto;padding:10px 0 0}
+.photos img{height:84px;border-radius:9px}
+.cnt{float:right}
+.cnt.over{color:var(--err)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.caut{background:#2b2417;color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:10px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.listed{opacity:.55}
+.empty{text-align:center;color:var(--sub);padding:28px 8px}
+.foot{text-align:center;color:var(--sub);font-size:12px;margin-top:18px}
+</style>
+</head>
+<body>
+<header><h1>まとめて下書き</h1><button class="ghost sm" id="gear">設定</button></header>
+<main id="app"></main>
+<script>
+(function(){
+'use strict';
+const API='https://generativelanguage.googleapis.com/v1beta';
+const CONDS=['新品、未使用','未使用に近い','目立った傷や汚れなし','やや傷や汚れあり','傷や汚れあり','全体的に状態が悪い'];
+const LS='mdk1.';
+const store={
+  get(k,d){try{const v=localStorage.getItem(LS+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v));return true;}catch(e){return false;}}
+};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+function h(tag,props,...kids){
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(props||{})){
+    if(v==null||v===false)continue;
+    if(k==='class')e.className=v;
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else if(k==='value')e.value=v;
+    else if(k==='checked')e.checked=v;
+    else if(v===true)e.setAttribute(k,'');
+    else e.setAttribute(k,v);
+  }
+  for(const c of kids.flat()){
+    if(c==null||c===false)continue;
+    e.append(c.nodeType?c:document.createTextNode(String(c)));
+  }
+  return e;
+}
+// 「。」のあとで改行する
+function lines(s){const out=[];String(s).split('。').forEach((p,i,a)=>{if(p==='')return;out.push(p+(i<a.length-1||String(s).endsWith('。')?'。':''));out.push(h('br'));});out.pop();return out;}
+
+const state={
+  key:store.get('key',''),
+  model:store.get('model',''),
+  models:store.get('models',[]),
+  perDay:store.get('perday',8),
+  items:[],
+  filter:'all',
+  open:{},
+  showSettings:false,
+  running:false,
+  stop:false,
+  msg:'',
+  msgErr:false
+};
+state.showSettings=!state.key;
+
+// 保存データの読み込み（写真本体は保存しない。未処理は捨てる）
+(function load(){
+  const saved=store.get('items',[]);
+  state.items=saved.filter(i=>i.status==='done'||i.status==='err').map(i=>({
+    id:i.id,status:i.status,draft:i.draft||null,err:i.err||'',listedAt:i.listedAt||null,
+    photos:(i.thumbs||[]).map(t=>({thumb:t,full:null}))
+  }));
+})();
+let saveTimer=null;
+function persist(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    const data=state.items.filter(i=>i.status==='done'||i.status==='err').map(i=>({
+      id:i.id,status:i.status,draft:i.draft,err:i.err,listedAt:i.listedAt,thumbs:i.photos.map(p=>p.thumb)
+    }));
+    if(!store.set('items',data)){state.msg='保存の空きが足りません。出品済みの物を消してください。';state.msgErr=true;}
+  },300);
+}
+
+// ---------- 画像 ----------
+async function loadBitmap(file){
+  if(window.createImageBitmap){
+    try{return await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){}
+  }
+  return await new Promise((res,rej)=>{
+    const u=URL.createObjectURL(file);const im=new Image();
+    im.onload=()=>{URL.revokeObjectURL(u);res(im);};
+    im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('画像を読めません'));};
+    im.src=u;
+  });
+}
+function drawScaled(bmp,max,q){
+  const w=bmp.width||bmp.naturalWidth,hh=bmp.height||bmp.naturalHeight;
+  const s=Math.min(1,max/Math.max(w,hh));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(hh*s));
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',q);
+}
+async function prepPhoto(file){
+  const bmp=await loadBitmap(file);
+  const full=drawScaled(bmp,1024,0.8);
+  const thumb=drawScaled(bmp,160,0.6);
+  if(bmp.close)bmp.close();
+  return {thumb,full};
+}
+
+// ---------- Gemini ----------
+const PROMPT=`あなたはフリマアプリ（メルカリ）の出品アシスタントです。
+写真の物について、日本語で出品の下書きを作ってください。複数の写真は、同じ物を別の角度から撮ったものです。
+ルール：
+- 写真から読み取れる事実だけを書く。ブランド名・型番・サイズ・素材は、写真ではっきり読めるときだけ書く。読めないときは書かずに caution に「要確認」と書く。
+- title は全角40文字以内。検索されやすい言葉（ブランド・種類・色・型番）を前に置く。
+- description は丁寧で簡潔に。状態は見える範囲で正直に書く（傷・汚れ・使用感）。確認できないことは「動作確認は未実施です」のように正直に書く。
+- price は、日本の中古フリマの相場をふまえた「売れやすい価格」を円で。わからなければ低めにする。300円未満にしない。price_low と price_high は相場の幅。
+- sell_chance は売れやすさ。3=すぐ売れそう、2=普通、1=売れにくそう。
+- size_note に、写真から推測した大きさの目安を書き、必ず「要計測」と付ける。
+- 医薬品・偽物の疑い・動作未確認の電子機器・食品・化粧品の小分け・チケット類など、出品に注意が要りそうなら caution に理由を書く。なければ空文字。
+- 何の物か全くわからない、または出品に値しないなら sellable=false。
+- category_hint にメルカリのカテゴリの目安を書く。`;
+const SCHEMA={type:'OBJECT',properties:{
+  title:{type:'STRING'},description:{type:'STRING'},
+  condition:{type:'STRING',enum:CONDS},
+  price:{type:'INTEGER'},price_low:{type:'INTEGER'},price_high:{type:'INTEGER'},
+  sell_chance:{type:'INTEGER'},size_note:{type:'STRING'},caution:{type:'STRING'},
+  sellable:{type:'BOOLEAN'},category_hint:{type:'STRING'}
+},required:['title','description','condition','price','sell_chance','size_note','caution','sellable']};
+
+async function gfetch(path,init){
+  const headers=Object.assign({'x-goog-api-key':state.key},(init&&init.headers)||{});
+  return fetch(API+path,Object.assign({},init,{headers}));
+}
+async function errText(r){
+  let m='';try{const j=await r.json();m=(j.error&&j.error.message)||JSON.stringify(j);}catch(e){}
+  return m;
+}
+async function listModels(){
+  const r=await gfetch('/models?pageSize=200');
+  if(!r.ok)throw new Error('接続できません（'+r.status+'）。'+(await errText(r)));
+  const j=await r.json();
+  return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/flash/i.test(m.name)).map(m=>m.name.replace(/^models\//,''));
+}
+function pickModel(list){
+  const rank=n=>(/flash-lite/.test(n)?0:10)+(/latest/.test(n)?0:5)+(/preview|exp|thinking|image|tts|live|audio/.test(n)?20:0);
+  return list.slice().sort((a,b)=>rank(a)-rank(b)||b.localeCompare(a))[0]||'';
+}
+function parseJSON(t){
+  t=String(t).trim().replace(/^\x60{3}(?:json)?/i,'').replace(/\x60{3}$/,'').trim();
+  return JSON.parse(t);
+}
+function clean(d){
+  const price=Math.max(300,Math.round((Number(d.price)||300)/10)*10);
+  return {
+    title:String(d.title||'').slice(0,40),
+    description:String(d.description||'').slice(0,1000),
+    condition:CONDS.includes(d.condition)?d.condition:'やや傷や汚れあり',
+    price,
+    priceLow:Number(d.price_low)||null,priceHigh:Number(d.price_high)||null,
+    sellChance:Math.min(3,Math.max(1,Math.round(Number(d.sell_chance)||2))),
+    sizeNote:String(d.size_note||''),caution:String(d.caution||''),
+    sellable:d.sellable!==false,category:String(d.category_hint||'')
+  };
+}
+async function generate(item){
+  const parts=[{text:PROMPT}].concat(item.photos.map(p=>({inlineData:{mimeType:'image/jpeg',data:p.full.split(',')[1]}})));
+  const body={contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:SCHEMA,temperature:0.3}};
+  let wait429=0,wait5=0;
+  for(;;){
+    let r;
+    try{
+      r=await gfetch('/models/'+encodeURIComponent(state.model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    }catch(e){
+      if(wait5++<2){await sleep(4000);continue;}
+      throw new Error('通信できません。電波を確認してください。');
+    }
+    if(r.ok){
+      const j=await r.json();
+      const cand=j.candidates&&j.candidates[0];
+      const txt=cand&&cand.content&&cand.content.parts?cand.content.parts.map(p=>p.text||'').join(''):'';
+      if(!txt){
+        const why=(cand&&cand.finishReason)||(j.promptFeedback&&j.promptFeedback.blockReason)||'空の返事';
+        throw new Error('AIが答えを返しませんでした（'+why+'）');
+      }
+      try{return clean(parseJSON(txt));}catch(e){throw new Error('AIの答えを読めませんでした。もう一度試してください。');}
+    }
+    const t=await errText(r);
+    if(r.status===429){
+      if(/per.?day|daily|PerDay/i.test(t)){const e=new Error('今日の無料枠が上限です');e.quotaDay=true;throw e;}
+      if(wait429++<3){await sleep(20000);continue;}
+      const e=new Error('今日の無料枠が上限です（1分あたりの上限を繰り返し超えました）');e.quotaDay=true;throw e;
+    }
+    if(r.status>=500&&wait5++<2){await sleep(6000);continue;}
+    if(r.status===400&&/API key/i.test(t))throw new Error('APIキーが正しくありません。設定を確認してください。');
+    if(r.status===403||r.status===401)throw new Error('APIキーの権限がありません。設定を確認してください。');
+    if(r.status===404)throw new Error('モデルが見つかりません。設定でモデルを選び直してください。');
+    throw new Error('エラー（'+r.status+'）。'+t.slice(0,160));
+  }
+}
+
+// ---------- 処理の流れ ----------
+async function addFiles(files){
+  const arr=Array.from(files||[]).filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+  if(!arr.length)return;
+  state.msg='写真を読み込んでいます…';state.msgErr=false;render();
+  let ok=0,ng=0;
+  for(const f of arr){
+    try{
+      const p=await prepPhoto(f);
+      state.items.push({id:uid(),status:'wait',photos:[p],draft:null,err:'',listedAt:null});ok++;
+    }catch(e){ng++;}
+    if((ok+ng)%5===0){state.msg='写真を読み込んでいます… '+(ok+ng)+'/'+arr.length;render();}
+  }
+  state.msg=ok+'枚を追加しました。'+(ng?ng+'枚は読めませんでした。':'')+'同じ物の写真は「上と同じ物」でまとめてから、下書きを作ってください。';
+  state.msgErr=false;
+  render();
+}
+async function runQueue(){
+  if(state.running)return;
+  if(!state.key||!state.model){state.showSettings=true;state.msg='先に設定でAPIキーとモデルを入れてください。';state.msgErr=true;render();return;}
+  state.running=true;state.stop=false;state.msg='';render();
+  try{
+    for(;;){
+      if(state.stop)break;
+      const it=state.items.find(i=>i.status==='wait'&&i.photos.every(p=>p.full));
+      if(!it)break;
+      it.status='run';render();
+      try{
+        it.draft=await generate(it);it.status='done';it.err='';
+      }catch(e){
+        if(e.quotaDay){it.status='wait';state.msg=e.message+'。残りは待ちのままです。時間をおいて、もう一度「下書きを作る」を押してください。';state.msgErr=true;break;}
+        it.status='err';it.err=e.message||String(e);
+        if(/APIキー/.test(it.err)){state.msg=it.err;state.msgErr=true;state.showSettings=true;break;}
+      }
+      persist();render();
+      await sleep(4500);
+    }
+  }finally{
+    state.running=false;persist();render();
+  }
+}
+function mergeUp(id){
+  const idx=state.items.findIndex(i=>i.id===id);
+  if(idx<1)return;
+  const prev=state.items[idx-1],cur=state.items[idx];
+  if(prev.status==='run'||cur.status==='run')return;
+  if(!prev.photos.every(p=>p.full)||!cur.photos.every(p=>p.full)){
+    state.msg='この物は写真を読み込み直さないとまとめられません。';state.msgErr=true;render();return;
+  }
+  prev.photos=prev.photos.concat(cur.photos);
+  prev.status='wait';prev.draft=null;prev.err='';
+  state.items.splice(idx,1);
+  persist();render();
+}
+function regenerate(it){
+  if(!it.photos.every(p=>p.full)){state.msg='再作成には写真の読み込み直しが必要です。この物を消して、もう一度写真を入れてください。';state.msgErr=true;render();return;}
+  it.status='wait';it.err='';render();
+}
+
+// ---------- 画面 ----------
+function listedToday(){const t=todayStr();return state.items.filter(i=>i.listedAt===t).length;}
+function order(){
+  const pend=state.items.filter(i=>i.status!=='done');
+  const done=state.items.filter(i=>i.status==='done'&&!i.listedAt&&i.draft);
+  done.sort((a,b)=>(b.draft.sellable-a.draft.sellable)||(b.draft.sellChance-a.draft.sellChance)||(b.draft.price-a.draft.price));
+  const listed=state.items.filter(i=>i.status==='done'&&i.listedAt).sort((a,b)=>String(b.listedAt).localeCompare(String(a.listedAt)));
+  return {pend,done,listed};
+}
+async function copyText(t,btn){
+  let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true;}catch(e){}
+  if(!ok){
+    try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,t.length);ok=document.execCommand('copy');ta.remove();}catch(e){}
+  }
+  const old=btn.textContent;btn.textContent=ok?'コピーしました':'コピーできません';
+  setTimeout(()=>{btn.textContent=old;},1200);
+}
+function thumbs(it){
+  const n=it.photos.length;
+  const shown=it.photos.slice(0,2).map(p=>h('img',{src:p.thumb,alt:''}));
+  if(n>2)shown.push(h('div',{class:'more'},'+'+(n-2)));
+  return h('div',{class:'th'},shown);
+}
+function card(it,no,prevOk){
+  const d=it.draft;
+  const open=!!state.open[it.id];
+  const head=h('div',{class:'head',onclick:()=>{state.open[it.id]=!state.open[it.id];render();}},
+    thumbs(it),
+    h('div',{class:'info'},
+      h('div',{class:'ti'},
+        it.status==='run'?[h('span',{class:'spin'}),' 作成中…']:
+        it.status==='wait'?'待ち（'+it.photos.length+'枚）':
+        it.status==='err'?'失敗':
+        (d.title||'（タイトルなし）')),
+      h('div',{class:'meta'},
+        no?h('span',{class:'no'},no):null,
+        d&&it.status==='done'?[h('span',null,d.price.toLocaleString()+'円'),h('span',null,'売れやすさ '+'★'.repeat(d.sellChance)+'☆'.repeat(3-d.sellChance)),d.caution?h('span',{style:'color:var(--warn)'},'要確認'):null,(d.sellable?null:h('span',{style:'color:var(--err)'},'出品向きでない'))]:null,
+        it.status==='err'?h('span',{style:'color:var(--err)'},it.err.slice(0,50)):null,
+        it.listedAt?h('span',null,'出品済み '+it.listedAt):null)));
+  const c=h('div',{class:'card'+(it.listedAt?' listed':'')},head);
+  if(!open)return c;
+  const b=h('div',{class:'body'});
+  b.append(h('div',{class:'photos'},it.photos.map(p=>h('img',{src:p.thumb,alt:''}))));
+  if(it.status==='done'&&d){
+    const tcnt=h('span',{class:'cnt'+(d.title.length>40?' over':'')},d.title.length+'/40');
+    const dcnt=h('span',{class:'cnt'+(d.description.length>1000?' over':'')},d.description.length+'/1000');
+    [
+      h('label',null,'タイトル',tcnt),
+      h('input',{type:'text',value:d.title,oninput:e=>{d.title=e.target.value;tcnt.textContent=d.title.length+'/40';tcnt.className='cnt'+(d.title.length>40?' over':'');persist();}}),
+      h('label',null,'説明文',dcnt),
+      h('textarea',{value:d.description,oninput:e=>{d.description=e.target.value;dcnt.textContent=d.description.length+'/1000';dcnt.className='cnt'+(d.description.length>1000?' over':'');persist();}}),
+      h('label',null,'価格（円）'+(d.priceLow&&d.priceHigh?'　相場の幅の目安 '+d.priceLow.toLocaleString()+'〜'+d.priceHigh.toLocaleString()+'円':'')),
+      h('input',{type:'number',inputmode:'numeric',value:d.price,oninput:e=>{d.price=Number(e.target.value)||0;persist();}}),
+      h('label',null,'商品の状態'),
+      (()=>{const s=h('select',{onchange:e=>{d.condition=e.target.value;persist();}},CONDS.map(x=>h('option',{value:x},x)));s.value=d.condition;return s;})(),
+      d.sizeNote?h('div',{class:'note',style:'margin-top:10px'},'大きさの目安：'+d.sizeNote):null,
+      d.category?h('div',{class:'note'},'カテゴリの目安：'+d.category):null,
+      d.caution?h('div',{class:'caut'},d.caution):null
+    ].filter(Boolean).forEach(x=>b.append(x));
+    const bt=h('div',{class:'btns'});
+    const mk=(label,fn,cls)=>{const x=h('button',{class:'sm '+(cls||'')},label);x.addEventListener('click',()=>fn(x));return x;};
+    bt.append(
+      mk('タイトルをコピー',x=>copyText(d.title,x)),
+      mk('説明文をコピー',x=>copyText(d.description,x)),
+      mk('価格をコピー',x=>copyText(String(d.price),x)),
+      mk('全部コピー',x=>copyText(d.title+'\n\n'+d.description+'\n\n'+d.price+'円　'+d.condition,x),'pri')
+    );
+    b.append(bt);
+    const bt2=h('div',{class:'btns'});
+    bt2.append(
+      mk(it.listedAt?'出品済みを取り消す':'出品した',()=>{it.listedAt=it.listedAt?null:todayStr();persist();render();},it.listedAt?'ghost':'pri'),
+      mk('作り直す',()=>regenerate(it),'ghost'),
+      mk('消す',()=>{state.items=state.items.filter(i=>i.id!==it.id);persist();render();},'ghost')
+    );
+    b.append(bt2);
+  }else{
+    if(it.status==='err')b.append(h('div',{class:'caut',style:'color:var(--err)'},it.err));
+    const bt=h('div',{class:'btns'});
+    if(prevOk&&(it.status==='wait'||it.status==='err'))bt.append(h('button',{class:'sm',onclick:()=>mergeUp(it.id)},'上と同じ物にまとめる'));
+    if(it.status==='err')bt.append(h('button',{class:'sm',onclick:()=>regenerate(it)},'もう一度'));
+    if(it.status!=='run')bt.append(h('button',{class:'sm ghost',onclick:()=>{state.items=state.items.filter(i=>i.id!==it.id);persist();render();}},'消す'));
+    b.append(bt);
+  }
+  c.append(b);
+  return c;
+}
+function settingsPanel(){
+  const keyIn=h('input',{type:'password',value:state.key,placeholder:'AIza…',autocomplete:'off',oninput:e=>{state.key=e.target.value.trim();store.set('key',state.key);}});
+  const status=h('div',{class:'note',style:'margin-top:8px'});
+  const sel=h('select',{onchange:e=>{state.model=e.target.value;store.set('model',state.model);}});
+  const fill=()=>{sel.innerHTML='';const list=state.models.slice();if(state.model&&!list.includes(state.model))list.unshift(state.model);if(!list.length)sel.append(h('option',{value:''},'（接続テストで選べます）'));list.forEach(m=>sel.append(h('option',{value:m},m)));sel.value=state.model||'';};
+  fill();
+  const test=h('button',{class:'pri sm',onclick:async()=>{
+    if(!state.key){status.textContent='APIキーを入れてください。';return;}
+    status.textContent='接続しています…';
+    try{
+      const list=await listModels();
+      if(!list.length){status.textContent='使えるモデルが見つかりませんでした。';return;}
+      state.models=list;store.set('models',list);
+      if(!state.model||!list.includes(state.model)){state.model=pickModel(list);store.set('model',state.model);}
+      fill();status.textContent='接続できました。モデル：'+state.model;
+    }catch(e){status.textContent=e.message;}
+  }},'接続テスト');
+  return h('div',{class:'panel'},
+    h('h2',null,'設定'),
+    h('label',{class:'note'},'Gemini APIキー（この端末の中だけに保存されます）'),keyIn,
+    h('div',{class:'row',style:'margin-top:10px'},test),
+    status,
+    h('label',{class:'note',style:'display:block;margin-top:12px'},'モデル（接続テストで自動で選ばれます）'),sel,
+    h('label',{class:'note',style:'display:block;margin-top:12px'},'1日に出す数の目安（メルカリの出品制限を避けるため）'),
+    h('input',{type:'number',inputmode:'numeric',value:state.perDay,oninput:e=>{state.perDay=Math.max(1,Number(e.target.value)||8);store.set('perday',state.perDay);}}),
+    h('div',{class:'note',style:'margin-top:8px'},lines('メルカリは出品数の上限を公表していません。売れた割合が低いと制限されやすいので、少しずつ出してください。'))
+  );
+}
+function render(){
+  const app=document.getElementById('app');
+  const keepScroll=window.scrollY;
+  app.innerHTML='';
+  if(state.showSettings)app.append(settingsPanel());
+  if(state.msg)app.append(h('div',{class:'msg'+(state.msgErr?' err':'')},state.msg));
+
+  const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{addFiles(e.target.files);e.target.value='';}});
+  const waiting=state.items.filter(i=>i.status==='wait'&&i.photos.every(p=>p.full)).length;
+  const running=state.items.filter(i=>i.status==='run').length;
+  const doneN=state.items.filter(i=>i.status==='done').length;
+  app.append(h('div',{class:'panel'},
+    h('div',{class:'row'},
+      h('button',{class:'pri',onclick:()=>file.click()},'写真を選ぶ（まとめて選べます）'),file),
+    h('div',{class:'note',style:'margin-top:8px'},lines('1個ずつ撮った写真を、何枚でもまとめて入れられます。写真1枚が1個の物になります。同じ物を何枚か撮ったときは、あとで「上と同じ物」でまとめます。')),
+    (waiting||state.running)?h('div',{class:'row',style:'margin-top:12px'},
+      state.running?h('button',{class:'ghost',onclick:()=>{state.stop=true;state.msg='今の1個が終わったら止まります。';state.msgErr=false;render();}},'止める'):h('button',{class:'pri',onclick:runQueue},'下書きを作る（待ち '+waiting+'個）'),
+      state.running?h('span',{class:'note'},'作成中… 完了 '+doneN+'個／待ち '+waiting+'個'):null):null));
+
+  const {pend,done,listed}=order();
+  const picks=Math.max(0,state.perDay-listedToday());
+  app.append(h('div',{class:'panel today'},
+    h('div',null,'今日出した ',h('b',null,listedToday()),' ／ 目安 '+state.perDay+'個'),
+    h('div',{class:'note'},done.length?('おすすめ順の上 '+Math.min(picks,done.length)+'個から'):'')));
+
+  const chips=[['all','全部'],['pick','おすすめ順'],['listed','出品済み'],['check','要確認']];
+  app.append(h('div',{class:'chips'},chips.map(([k,l])=>h('button',{class:'chip'+(state.filter===k?' on':''),onclick:()=>{state.filter=k;render();}},l))));
+
+  let shown=[];
+  if(state.filter==='all'){shown=[].concat(pend,done,listed);}
+  else if(state.filter==='pick')shown=done;
+  else if(state.filter==='listed')shown=listed;
+  else shown=done.filter(i=>i.draft&&(i.draft.caution||!i.draft.sellable));
+  if(!state.items.length){
+    app.append(h('div',{class:'empty'},lines('まだ写真がありません。「写真を選ぶ」から入れてください。')));
+  }else if(!shown.length){
+    app.append(h('div',{class:'empty'},'ここに出す物はありません。'));
+  }
+  const all=state.items;
+  shown.forEach(it=>{
+    const pos=done.indexOf(it);
+    const no=(pos>=0&&pos<picks)?pos+1:null;
+    const gi=all.indexOf(it);
+    app.append(card(it,no,gi>0));
+  });
+  app.append(h('div',{class:'foot'},lines('下書きはAIの案です。価格や状態は、メルカリの「相場検索」と実物で確かめてから出してください。出品の登録は、ご自身で行います。')));
+  window.scrollTo(0,keepScroll);
+}
+document.getElementById('gear').addEventListener('click',()=>{state.showSettings=!state.showSettings;render();});
+render();
+})();
+</script>
+</body>
+</html>
