@@ -174,8 +174,9 @@ async function prepPhoto(file){
   const bmp=await loadBitmap(file);
   const full=drawScaled(bmp,1024,0.8);
   const thumb=drawScaled(bmp,160,0.6);
+  const mid=drawScaled(bmp,320,0.7);
   if(bmp.close)bmp.close();
-  return {thumb,full};
+  return {thumb,full,mid};
 }
 
 // ---------- Gemini ----------
@@ -236,7 +237,10 @@ function clean(d){
 }
 async function generate(item){
   const parts=[{text:PROMPT}].concat(item.photos.map(p=>({inlineData:{mimeType:'image/jpeg',data:p.full.split(',')[1]}})));
-  const body={contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:SCHEMA,temperature:0.3}};
+  return clean(await callGemini(parts,SCHEMA,0.3));
+}
+async function callGemini(parts,schema,temp){
+  const body={contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:temp}};
   let wait429=0,wait5=0;
   for(;;){
     let r;
@@ -254,7 +258,7 @@ async function generate(item){
         const why=(cand&&cand.finishReason)||(j.promptFeedback&&j.promptFeedback.blockReason)||'空の返事';
         throw new Error('AIが答えを返しませんでした（'+why+'）');
       }
-      try{return clean(parseJSON(txt));}catch(e){throw new Error('AIの答えを読めませんでした。もう一度試してください。');}
+      try{return parseJSON(txt);}catch(e){throw new Error('AIの答えを読めませんでした。もう一度試してください。');}
     }
     const t=await errText(r);
     if(r.status===429){
@@ -306,6 +310,40 @@ function cutBy(sec){
   if(sec==='one')return;
   for(let i=1;i<g.photos.length;i++){const a=g.photos[i-1].t,b=g.photos[i].t;if(a&&b&&b-a>sec*1000)g.starts.add(i);}
 }
+const GPROMPT=`次の{N}枚の写真は、家の不用品をフリマアプリに出すために撮ったものです。
+1つの物を何枚か（角度違い・アップ・タグ・裏側など）撮っています。
+同じ物を写した写真どうしをまとめて、グループに分けてください。
+- 写真の番号（1〜{N}）で答える。どの写真も必ずどれか1つのグループに入れる。
+- 似た種類でも別の物（色違い・別の個体）は別のグループにする。
+- タグ・箱・付属品・ラベルのアップなど、その物の一部とわかる写真は同じグループに入れる。
+- 同じ物の写真は続けて撮られていることが多いが、離れていることもある。`;
+const GSCHEMA={type:'OBJECT',properties:{groups:{type:'ARRAY',items:{type:'ARRAY',items:{type:'INTEGER'}}}},required:['groups']};
+async function aiGroup(){
+  const g=state.grp;if(!g)return;
+  if(!state.key||!state.model){state.msg='AIで分けるには、設定でAPIキーを入れてください。';state.msgErr=true;cutBy('each');render();return;}
+  g.busy=true;g.mode='ai';render();
+  try{
+    const n=g.photos.length,B=40,all=[];
+    for(let st=0;st<n;st+=B){
+      const part=g.photos.slice(st,st+B);
+      const parts=[{text:GPROMPT.split('{N}').join(part.length)}];
+      part.forEach((x,i)=>{parts.push({text:'写真'+(i+1)});parts.push({inlineData:{mimeType:'image/jpeg',data:x.p.mid.split(',')[1]}});});
+      const d=await callGemini(parts,GSCHEMA,0);
+      const seen=new Set();
+      (d.groups||[]).forEach(arr=>{const gg=[];(arr||[]).forEach(k=>{k=Math.round(k)-1;if(k>=0&&k<part.length&&!seen.has(k)){seen.add(k);gg.push(st+k);}});if(gg.length)all.push(gg.sort((x,y)=>x-y));});
+      part.forEach((_,k)=>{if(!seen.has(k))all.push([st+k]);});
+      if(st+B<n)await sleep(4500);
+    }
+    if(state.grp!==g)return;
+    all.sort((x,y)=>x[0]-y[0]);
+    const old=g.photos;g.photos=[];g.starts=new Set();
+    all.forEach(gg=>{if(g.photos.length)g.starts.add(g.photos.length);gg.forEach(i=>g.photos.push(old[i]));});
+  }catch(e){
+    if(state.grp!==g)return;
+    state.msg='AIで分けられませんでした（'+(e.message||e)+'）。✂ で分けてください。';state.msgErr=true;cutBy('each');
+  }
+  g.busy=false;render();
+}
 function grpGroups(){const g=state.grp,out=[];g.photos.forEach((p,i)=>{if(!i||g.starts.has(i))out.push([]);out[out.length-1].push(i);});return out;}
 function fmtGap(ms){const s=Math.round(ms/1000);if(s<60)return s+'秒';if(s<3600)return Math.round(s/60)+'分';return Math.round(s/3600)+'時間';}
 function groupSheet(){
@@ -315,8 +353,7 @@ function groupSheet(){
   const wrap=h('div',{style:'display:flex;flex-direction:column;gap:0'});
   groups.forEach((idx,k)=>{
     if(k){
-      const a=g.photos[groups[k-1][groups[k-1].length-1]].t,b=g.photos[idx[0]].t;
-      wrap.append(h('div',{class:'ggap'},a&&b?fmtGap(b-a)+'あけて撮影':'ここで区切り'));
+      wrap.append(h('div',{class:'ggap'},'ここから別の物'));
     }
     const th=h('div',{class:'gthumbs'});
     idx.forEach((i,j)=>{
@@ -328,14 +365,13 @@ function groupSheet(){
         k?h('button',{class:'ghost sm',onclick:()=>toggle(idx[0])},'上とつなぐ'):null),
       th));
   });
-  body.append(wrap);
-  const timed=g.photos.filter(p=>p.t).length;
-  const note=timed===g.photos.length?'撮った時刻の間があいた所で分けました。':timed?'撮った時刻が読めない写真があります。':'撮った時刻が読めませんでした。';
-  const seg=(opts)=>h('div',{class:'seg'},opts.map(([k,l])=>h('button',{class:g.mode===k?'on':'',onclick:()=>{cutBy(k);render();}},l)));
+  if(g.busy)body.append(h('div',{class:'empty',style:'margin-top:40px'},h('span',{class:'spin'}),' AIが同じ物ごとに分けています…'));
+  else body.append(wrap);
+  const note=g.mode==='ai'?'AIが同じ物ごとに分けました。':g.mode==='each'?'1枚ずつに分けています。':g.mode==='one'?'全部を1個にしています。':'手で直しています。';
+  const seg=(opts)=>h('div',{class:'seg'},opts.map(([k,l])=>h('button',{class:g.mode===k?'on':'',disabled:g.busy,onclick:()=>{if(k==='ai')aiGroup();else{cutBy(k);render();}}},l)));
   const foot=h('div',{class:'sheet-foot'});
-  if(timed>1)foot.append(h('div',{class:'seglabel'},'時刻の間で分ける'),seg([[10,'10秒'],[30,'30秒'],[120,'2分']]));
-  foot.append(seg([['each','1枚ずつ'],['one','全部で1個']]));
-  foot.append(h('button',{class:'pri',style:'padding:13px',onclick:commitGroups},groups.length+'個として追加'));
+  foot.append(seg([['ai','AIで分ける'],['each','1枚ずつ'],['one','全部で1個']]));
+  foot.append(h('button',{class:'pri',style:'padding:13px'+(g.busy?';opacity:.4':''),disabled:g.busy,onclick:commitGroups},g.busy?'分けています…':groups.length+'個として追加'));
   return h('div',{class:'sheet'},
     h('div',{class:'sheet-head'},h('h2',null,'まとめ方を確認'),h('span',{class:'gsum'},g.photos.length+'枚 → ',h('b',null,groups.length+'個')),
       h('button',{class:'ghost sm',onclick:()=>{state.grp=null;state.sheet=null;state.msg='';render();}},'やめる')),
@@ -361,11 +397,11 @@ async function addFiles(files){
   if(!got.length){state.msg='写真を読めませんでした。';state.msgErr=true;render();return;}
   if(got.every(x=>x.t))got.sort((x,y)=>x.t-y.t);
   state.grp={photos:got,starts:new Set(),mode:null};
-  if(got.length===1)cutBy('one');
-  else if(got.filter(x=>x.t).length>1)cutBy(30);
-  else cutBy('each');
   state.msg=ng?ng+'枚は読めませんでした。':'';state.msgErr=!!ng;
-  state.sheet='group';render();
+  state.sheet='group';
+  if(got.length===1){cutBy('one');render();}
+  else if(state.key&&state.model){cutBy('each');aiGroup();}
+  else{cutBy('each');render();}
 }
 async function runQueue(){
   if(state.running)return;
@@ -551,7 +587,7 @@ function render(){
   else if(state.filter==='listed')shown=listed;
   else shown=done.filter(i=>i.draft&&(i.draft.caution||!i.draft.sellable));
   const list=h('div',{class:'list'});
-  if(!state.items.length)list.append(h('div',{class:'empty'},lines('1個ずつ、何枚か撮ってから次の物へ。撮り終わったら全部まとめて選んでください。撮った時刻の間で、自動で1個ずつに分けます。')));
+  if(!state.items.length)list.append(h('div',{class:'empty'},lines('いらない物を1個につき何枚か撮って、全部まとめて選んでください。AIが同じ物どうしをまとめて、1個ずつに分けます。')));
   else if(!shown.length)list.append(h('div',{class:'empty'},'ここに出す物はありません。'));
   shown.forEach(it=>{const pos=done.indexOf(it);list.append(rowEl(it,(pos>=0&&pos<picks)?pos+1:null));});
   app.append(list);
