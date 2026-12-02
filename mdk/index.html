@@ -62,6 +62,22 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac)}
 .note{color:var(--sub);font-size:13px}
 .caut{background:#2b2417;color:var(--warn);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:10px}
 .two{display:flex;gap:8px}.two>div{flex:1;min-width:0}
+.gsum{font-size:13px;color:var(--sub)}.gsum b{color:var(--tx);font-size:15px}
+.gnote{flex:none;font-size:12px;color:var(--sub);background:var(--card);border-radius:10px;padding:7px 10px}
+.gcard{background:var(--card);border:1px solid #2a2a2e;border-radius:16px;padding:10px}
+.ghead{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;color:var(--sub)}
+.ghead b{color:var(--tx);font-size:14px}
+.ghead .sp{flex:1}
+.gthumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.gthumbs img{width:68px;height:68px;object-fit:cover;border-radius:10px;background:#000}
+.cut{width:22px;height:30px;padding:0;border-radius:8px;background:transparent;color:#5a5a62;font-size:14px;line-height:30px}
+.cut:active{background:var(--card2);color:var(--ac)}
+.ggap{display:flex;align-items:center;gap:8px;color:#6a6a72;font-size:11px;padding:4px 6px}
+.ggap:before,.ggap:after{content:'';flex:1;border-top:1px dashed #333338}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;padding:8px 2px;font-size:13px;border-radius:9px;background:transparent;color:var(--sub)}
+.seg button.on{background:var(--card2);color:var(--tx);font-weight:600}
+.seglabel{font-size:12px;color:var(--sub);margin:2px 2px 0}
 </style>
 </head>
 <body>
@@ -111,7 +127,8 @@ const state={
   running:false,
   stop:false,
   msg:'',
-  msgErr:false
+  msgErr:false,
+  grp:null
 };
 state.sheet=state.key?null:'settings';
 
@@ -254,24 +271,101 @@ async function generate(item){
 }
 
 // ---------- 処理の流れ ----------
-async function addFiles(files,one){
+// 撮った時刻（EXIFのDateTimeOriginal）を読む。読めなければnull
+async function shotTime(file){
+  try{
+    const buf=await file.slice(0,262144).arrayBuffer();const v=new DataView(buf);
+    if(v.byteLength<4||v.getUint16(0)!==0xFFD8)return null;
+    let o=2;
+    while(o+4<v.byteLength){
+      const m=v.getUint16(o),len=v.getUint16(o+2);
+      if((m&0xFF00)!==0xFF00||m===0xFFDA)return null;
+      if(m===0xFFE1&&v.getUint32(o+4)===0x45786966)return tiffTime(v,o+10);
+      o+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+function tiffTime(v,t){
+  const le=v.getUint16(t)===0x4949;
+  const g16=p=>v.getUint16(p,le),g32=p=>v.getUint32(p,le);
+  const str=(e)=>{const n=g32(e+4);const p=n>4?t+g32(e+8):e+8;let s='';for(let i=0;i<n&&p+i<v.byteLength;i++){const c=v.getUint8(p+i);if(!c)break;s+=String.fromCharCode(c);}return s;};
+  const scan=(ifd,want)=>{const out={};if(ifd+2>v.byteLength)return out;const n=g16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;if(e+12>v.byteLength)break;const tag=g16(e);if(want.includes(tag))out[tag]=e;}return out;};
+  const i0=scan(t+g32(t+4),[0x8769,0x0132]);
+  let dt=null,sub='';
+  if(i0[0x8769]){const ex=scan(t+g32(i0[0x8769]+8),[0x9003,0x9291]);if(ex[0x9003])dt=str(ex[0x9003]);if(ex[0x9291])sub=str(ex[0x9291]);}
+  if(!dt&&i0[0x0132])dt=str(i0[0x0132]);
+  const m=dt&&dt.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);
+  if(!m)return null;
+  return new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime()+(sub?Math.round(parseFloat('0.'+sub.replace(/\D/g,''))*1000):0);
+}
+// ---------- まとめ方（何枚で1個か）を決める画面 ----------
+function cutBy(sec){
+  const g=state.grp;g.mode=sec;g.starts=new Set();
+  if(sec==='each'){g.photos.forEach((_,i)=>{if(i)g.starts.add(i);});return;}
+  if(sec==='one')return;
+  for(let i=1;i<g.photos.length;i++){const a=g.photos[i-1].t,b=g.photos[i].t;if(a&&b&&b-a>sec*1000)g.starts.add(i);}
+}
+function grpGroups(){const g=state.grp,out=[];g.photos.forEach((p,i)=>{if(!i||g.starts.has(i))out.push([]);out[out.length-1].push(i);});return out;}
+function fmtGap(ms){const s=Math.round(ms/1000);if(s<60)return s+'秒';if(s<3600)return Math.round(s/60)+'分';return Math.round(s/3600)+'時間';}
+function groupSheet(){
+  const g=state.grp,groups=grpGroups();
+  const toggle=i=>{if(g.starts.has(i))g.starts.delete(i);else g.starts.add(i);g.mode=null;render();};
+  const body=h('div',{class:'sheet-body'});
+  const wrap=h('div',{style:'display:flex;flex-direction:column;gap:0'});
+  groups.forEach((idx,k)=>{
+    if(k){
+      const a=g.photos[groups[k-1][groups[k-1].length-1]].t,b=g.photos[idx[0]].t;
+      wrap.append(h('div',{class:'ggap'},a&&b?fmtGap(b-a)+'あけて撮影':'ここで区切り'));
+    }
+    const th=h('div',{class:'gthumbs'});
+    idx.forEach((i,j)=>{
+      if(j)th.append(h('button',{class:'cut',title:'ここで分ける',onclick:()=>toggle(i)},'✂'));
+      th.append(h('img',{src:g.photos[i].p.thumb,alt:''}));
+    });
+    wrap.append(h('div',{class:'gcard'},
+      h('div',{class:'ghead'},h('span',{class:'no'},k+1),h('b',null,idx.length+'枚'),h('span',{class:'sp'}),
+        k?h('button',{class:'ghost sm',onclick:()=>toggle(idx[0])},'上とつなぐ'):null),
+      th));
+  });
+  body.append(wrap);
+  const timed=g.photos.filter(p=>p.t).length;
+  const note=timed===g.photos.length?'撮った時刻の間があいた所で分けました。':timed?'撮った時刻が読めない写真があります。':'撮った時刻が読めませんでした。';
+  const seg=(opts)=>h('div',{class:'seg'},opts.map(([k,l])=>h('button',{class:g.mode===k?'on':'',onclick:()=>{cutBy(k);render();}},l)));
+  const foot=h('div',{class:'sheet-foot'});
+  if(timed>1)foot.append(h('div',{class:'seglabel'},'時刻の間で分ける'),seg([[10,'10秒'],[30,'30秒'],[120,'2分']]));
+  foot.append(seg([['each','1枚ずつ'],['one','全部で1個']]));
+  foot.append(h('button',{class:'pri',style:'padding:13px',onclick:commitGroups},groups.length+'個として追加'));
+  return h('div',{class:'sheet'},
+    h('div',{class:'sheet-head'},h('h2',null,'まとめ方を確認'),h('span',{class:'gsum'},g.photos.length+'枚 → ',h('b',null,groups.length+'個')),
+      h('button',{class:'ghost sm',onclick:()=>{state.grp=null;state.sheet=null;state.msg='';render();}},'やめる')),
+    h('div',{class:'gnote'},lines(note+'違う所は ✂ で分けるか「上とつなぐ」で直せます。')),
+    body,foot);
+}
+function commitGroups(){
+  const g=state.grp,groups=grpGroups();
+  groups.forEach(idx=>state.items.push({id:uid(),status:'wait',photos:idx.map(i=>g.photos[i].p),draft:null,err:'',listedAt:null}));
+  state.grp=null;state.sheet=null;
+  state.msg=groups.length+'個を追加しました。「下書きを作る」を押してください。';state.msgErr=false;
+  render();
+}
+async function addFiles(files){
   const arr=Array.from(files||[]).filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
   if(!arr.length)return;
   state.msg='写真を読み込んでいます…';state.msgErr=false;render();
-  let ok=0,ng=0,group=null;
+  const got=[];let ng=0;
   for(const f of arr){
-    try{
-      const p=await prepPhoto(f);
-      if(one){if(!group)group={id:uid(),status:'wait',photos:[],draft:null,err:'',listedAt:null};group.photos.push(p);}
-      else state.items.push({id:uid(),status:'wait',photos:[p],draft:null,err:'',listedAt:null});
-      ok++;
-    }catch(e){ng++;}
-    if((ok+ng)%5===0){state.msg='写真を読み込んでいます… '+(ok+ng)+'/'+arr.length;render();}
+    try{const t=await shotTime(f);const p=await prepPhoto(f);got.push({p,t});}catch(e){ng++;}
+    if((got.length+ng)%5===0){state.msg='写真を読み込んでいます… '+(got.length+ng)+'/'+arr.length;render();}
   }
-  if(group)state.items.push(group);
-  state.msg=(one?ok+'枚を1個の物として追加しました。':ok+'枚を、1枚ずつ別の物として追加しました。')+(ng?ng+'枚は読めませんでした。':'')+'「下書きを作る」を押してください。';
-  state.msgErr=false;
-  render();
+  if(!got.length){state.msg='写真を読めませんでした。';state.msgErr=true;render();return;}
+  if(got.every(x=>x.t))got.sort((x,y)=>x.t-y.t);
+  state.grp={photos:got,starts:new Set(),mode:null};
+  if(got.length===1)cutBy('one');
+  else if(got.filter(x=>x.t).length>1)cutBy(30);
+  else cutBy('each');
+  state.msg=ng?ng+'枚は読めませんでした。':'';state.msgErr=!!ng;
+  state.sheet='group';render();
 }
 async function runQueue(){
   if(state.running)return;
@@ -439,11 +533,9 @@ function render(){
     h('div',{class:'cntbox'},'今日 ',h('b',null,listedToday()),' / '+state.perDay),
     h('button',{class:'ghost sm',onclick:()=>{state.sheet='settings';render();}},'設定')));
 
-  const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{addFiles(e.target.files,true);e.target.value='';}});
-  const fileEach=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{addFiles(e.target.files,false);e.target.value='';}});
+  const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{addFiles(e.target.files);e.target.value='';}});
   const bar=h('div',{class:'bar'},
-    h('button',{class:waiting||state.running?'':'pri',onclick:()=>file.click()},'1個分の写真を選ぶ'),file,
-    h('button',{class:'ghost',onclick:()=>fileEach.click()},'1枚＝1個で大量に'),fileEach);
+    h('button',{class:waiting||state.running?'':'pri',onclick:()=>file.click()},'＋ 写真を選ぶ'),file);
   if(state.running)bar.append(h('button',{class:'ghost',style:'flex-basis:100%',onclick:()=>{state.stop=true;state.msg='今の1個が終わったら止まります。';state.msgErr=false;render();}},'止める'));
   else if(waiting)bar.append(h('button',{class:'pri',style:'flex-basis:100%',onclick:runQueue},'下書きを作る（'+waiting+'）'));
   app.append(bar);
@@ -459,14 +551,15 @@ function render(){
   else if(state.filter==='listed')shown=listed;
   else shown=done.filter(i=>i.draft&&(i.draft.caution||!i.draft.sellable));
   const list=h('div',{class:'list'});
-  if(!state.items.length)list.append(h('div',{class:'empty'},lines('「1個分の写真を選ぶ」で、1つの物の写真を何枚でもまとめて入れられます。たくさんの物を1枚ずつ入れるときは「1枚＝1個で大量に」を使ってください。')));
+  if(!state.items.length)list.append(h('div',{class:'empty'},lines('1個ずつ、何枚か撮ってから次の物へ。撮り終わったら全部まとめて選んでください。撮った時刻の間で、自動で1個ずつに分けます。')));
   else if(!shown.length)list.append(h('div',{class:'empty'},'ここに出す物はありません。'));
   shown.forEach(it=>{const pos=done.indexOf(it);list.append(rowEl(it,(pos>=0&&pos<picks)?pos+1:null));});
   app.append(list);
   list.scrollTop=ls;
 
-  if(state.sheet==='settings'){app.append(settingsSheet());}
-  else if(state.sheet){
+  if(state.sheet==='group'&&state.grp){const sh=groupSheet();app.append(sh);sh.querySelector('.sheet-body').scrollTop=ss;}
+  else if(state.sheet==='settings'){app.append(settingsSheet());}
+  else if(state.sheet&&state.sheet!=='group'){
     const it=state.items.find(i=>i.id===state.sheet);
     if(it){const sh=detailSheet(it);app.append(sh);const sb=sh.querySelector('.sheet-body');if(sb)sb.scrollTop=ss;}
     else state.sheet=null;
