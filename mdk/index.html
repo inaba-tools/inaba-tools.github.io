@@ -306,6 +306,8 @@ function tiffTime(v,t){
 // ---------- まとめ方（何枚で1個か）を決める画面 ----------
 function cutBy(sec){
   const g=state.grp;g.mode=sec;g.starts=new Set();
+  if(g.orig)g.photos=g.orig.slice();
+  if(typeof sec==='string'&&sec[0]==='n'){const n=+sec.slice(1);g.photos.forEach((_,i)=>{if(i&&i%n===0)g.starts.add(i);});return;}
   if(sec==='each'){g.photos.forEach((_,i)=>{if(i)g.starts.add(i);});return;}
   if(sec==='one')return;
   for(let i=1;i<g.photos.length;i++){const a=g.photos[i-1].t,b=g.photos[i].t;if(a&&b&&b-a>sec*1000)g.starts.add(i);}
@@ -367,10 +369,11 @@ function groupSheet(){
   });
   if(g.busy)body.append(h('div',{class:'empty',style:'margin-top:40px'},h('span',{class:'spin'}),' AIが同じ物ごとに分けています…'));
   else body.append(wrap);
-  const note=g.mode==='ai'?'AIが同じ物ごとに分けました。':g.mode==='each'?'1枚ずつに分けています。':g.mode==='one'?'全部を1個にしています。':'手で直しています。';
+  const note=g.mode==='ai'?'AIが同じ物ごとに分けました。':g.mode==='each'?'1枚ずつに分けています。':g.mode==='one'?'全部を1個にしています。':(typeof g.mode==='string'&&g.mode[0]==='n')?('撮った順に'+g.mode.slice(1)+'枚ずつ分けました。'+(g.photos.length%(+g.mode.slice(1))?'最後の1個だけ'+(g.photos.length%(+g.mode.slice(1)))+'枚です。':'')):'手で直しています。';
   const seg=(opts)=>h('div',{class:'seg'},opts.map(([k,l])=>h('button',{class:g.mode===k?'on':'',disabled:g.busy,onclick:()=>{if(k==='ai')aiGroup();else{cutBy(k);render();}}},l)));
   const foot=h('div',{class:'sheet-foot'});
   foot.append(seg([['ai','AIで分ける'],['each','1枚ずつ'],['one','全部で1個']]));
+  foot.append(seg([['n2','2枚ずつ'],['n3','3枚ずつ'],['n4','4枚ずつ']]));
   foot.append(h('button',{class:'pri',style:'padding:13px'+(g.busy?';opacity:.4':''),disabled:g.busy,onclick:commitGroups},g.busy?'分けています…':groups.length+'個として追加'));
   return h('div',{class:'sheet'},
     h('div',{class:'sheet-head'},h('h2',null,'まとめ方を確認'),h('span',{class:'gsum'},g.photos.length+'枚 → ',h('b',null,groups.length+'個')),
@@ -396,7 +399,7 @@ async function addFiles(files){
   }
   if(!got.length){state.msg='写真を読めませんでした。';state.msgErr=true;render();return;}
   if(got.every(x=>x.t))got.sort((x,y)=>x.t-y.t);
-  state.grp={photos:got,starts:new Set(),mode:null};
+  state.grp={photos:got,orig:got.slice(),starts:new Set(),mode:null};
   state.msg=ng?ng+'枚は読めませんでした。':'';state.msgErr=!!ng;
   state.sheet='group';
   if(got.length===1){cutBy('one');render();}
