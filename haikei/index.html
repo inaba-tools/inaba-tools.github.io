@@ -137,7 +137,6 @@ async function removeBg(base){
   const blob=await toBlob(base,'image/png');
   const out=await m.removeBackground(blob,{
     model:'isnet_quint8',
-    publicPath:new URL('ai/',location.href).href,
     output:{format:'image/png'},
     progress:(key,cur,total)=>{
       if(/fetch/.test(key)&&total){const p=Math.round(cur/total*100);if(p<100){state.loading='AIを読み込み中 '+p+'%（初回だけ）';render();}}
