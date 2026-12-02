@@ -27,7 +27,7 @@ button.sm{padding:7px 11px;font-size:13px;border-radius:10px}
 .top h1{font-size:18px;margin:0;font-weight:700;flex:1}
 .cntbox{font-size:13px;color:var(--sub)}
 .cntbox b{color:var(--ac);font-size:16px}
-.bar{display:flex;gap:8px;flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;flex:none}
 .bar button{flex:1;padding:12px 8px}
 .msg{flex:none;background:#2b2417;color:var(--warn);border-radius:10px;padding:7px 10px;font-size:12px;max-height:3.9em;overflow:hidden}
 .msg.err{background:#2b1a1a;color:var(--err)}
@@ -254,19 +254,22 @@ async function generate(item){
 }
 
 // ---------- 処理の流れ ----------
-async function addFiles(files){
+async function addFiles(files,one){
   const arr=Array.from(files||[]).filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
   if(!arr.length)return;
   state.msg='写真を読み込んでいます…';state.msgErr=false;render();
-  let ok=0,ng=0;
+  let ok=0,ng=0,group=null;
   for(const f of arr){
     try{
       const p=await prepPhoto(f);
-      state.items.push({id:uid(),status:'wait',photos:[p],draft:null,err:'',listedAt:null});ok++;
+      if(one){if(!group)group={id:uid(),status:'wait',photos:[],draft:null,err:'',listedAt:null};group.photos.push(p);}
+      else state.items.push({id:uid(),status:'wait',photos:[p],draft:null,err:'',listedAt:null});
+      ok++;
     }catch(e){ng++;}
     if((ok+ng)%5===0){state.msg='写真を読み込んでいます… '+(ok+ng)+'/'+arr.length;render();}
   }
-  state.msg=ok+'枚を追加しました。'+(ng?ng+'枚は読めませんでした。':'')+'同じ物の写真は「上と同じ物」でまとめてから、下書きを作ってください。';
+  if(group)state.items.push(group);
+  state.msg=(one?ok+'枚を1個の物として追加しました。':ok+'枚を、1枚ずつ別の物として追加しました。')+(ng?ng+'枚は読めませんでした。':'')+'「下書きを作る」を押してください。';
   state.msgErr=false;
   render();
 }
@@ -436,11 +439,13 @@ function render(){
     h('div',{class:'cntbox'},'今日 ',h('b',null,listedToday()),' / '+state.perDay),
     h('button',{class:'ghost sm',onclick:()=>{state.sheet='settings';render();}},'設定')));
 
-  const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{addFiles(e.target.files);e.target.value='';}});
+  const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{addFiles(e.target.files,true);e.target.value='';}});
+  const fileEach=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none',onchange:e=>{addFiles(e.target.files,false);e.target.value='';}});
   const bar=h('div',{class:'bar'},
-    h('button',{class:waiting||state.running?'':'pri',onclick:()=>file.click()},'写真を選ぶ'),file);
-  if(state.running)bar.append(h('button',{class:'ghost',onclick:()=>{state.stop=true;state.msg='今の1個が終わったら止まります。';state.msgErr=false;render();}},'止める'));
-  else if(waiting)bar.append(h('button',{class:'pri',onclick:runQueue},'下書きを作る（'+waiting+'）'));
+    h('button',{class:waiting||state.running?'':'pri',onclick:()=>file.click()},'1個分の写真を選ぶ'),file,
+    h('button',{class:'ghost',onclick:()=>fileEach.click()},'1枚＝1個で大量に'),fileEach);
+  if(state.running)bar.append(h('button',{class:'ghost',style:'flex-basis:100%',onclick:()=>{state.stop=true;state.msg='今の1個が終わったら止まります。';state.msgErr=false;render();}},'止める'));
+  else if(waiting)bar.append(h('button',{class:'pri',style:'flex-basis:100%',onclick:runQueue},'下書きを作る（'+waiting+'）'));
   app.append(bar);
 
   if(state.msg)app.append(h('div',{class:'msg'+(state.msgErr?' err':'')},state.msg));
@@ -454,7 +459,7 @@ function render(){
   else if(state.filter==='listed')shown=listed;
   else shown=done.filter(i=>i.draft&&(i.draft.caution||!i.draft.sellable));
   const list=h('div',{class:'list'});
-  if(!state.items.length)list.append(h('div',{class:'empty'},lines('「写真を選ぶ」から、1個ずつ撮った写真をまとめて入れてください。写真1枚が1個の物になります。同じ物の写真は、あとで「上と同じ物」でまとめられます。')));
+  if(!state.items.length)list.append(h('div',{class:'empty'},lines('「1個分の写真を選ぶ」で、1つの物の写真を何枚でもまとめて入れられます。たくさんの物を1枚ずつ入れるときは「1枚＝1個で大量に」を使ってください。')));
   else if(!shown.length)list.append(h('div',{class:'empty'},'ここに出す物はありません。'));
   shown.forEach(it=>{const pos=done.indexOf(it);list.append(rowEl(it,(pos>=0&&pos<picks)?pos+1:null));});
   app.append(list);
