@@ -1,4 +1,5 @@
 # 株データの大元（kabu-data）— KABU DROP・フクリが読みにいく。GitHub Actions から3時間ごとに実行
+#  - IPO：楽天の一覧に無い銘柄を IPO基礎知識（ipokiso）で補う
 #  - 立会外分売：楽天証券の公開ページ（申込受付中・実施予定・過去実績）
 #  - 株価・配当：Yahoo!ファイナンスの公開チャートデータ（優待・分売の銘柄だけ）
 #  - 会社名：東証（JPX）の上場銘柄一覧（7日に1回）
@@ -181,6 +182,8 @@ def merge_bunbai(found, past):
 
     # 過去実績の始値などを付ける（記録したものの答え合わせ用）
     for p in past:
+        if p.get('open') is None:
+            continue  # 当日でまだ始値が出ていない分は「受付中」のままにする
         for it in items.values():
             if it['code'] == p['code'] and (it.get('date') == p['date'] or (
                     it.get('start') and it['start'] <= p['date'] <= (it.get('end') or it['start']))):
@@ -377,7 +380,128 @@ def fetch_rates():
     save('rates.json', old)
 
 
+
+# ---------- IPO：楽天が扱わない銘柄を IPO基礎知識（ipokiso）で補う ----------
+# 楽天の一覧（ipo_lead_json）は楽天が引き受ける銘柄だけなので、SBI主幹事などが抜ける
+def _ik_text(page):
+    s = re.sub(r'<script.*?</script>|<style.*?</style>', '', page, flags=re.S)
+    s = html.unescape(re.sub(r'<[^>]+>', '\n', s))
+    return [x.strip() for x in s.split('\n') if x.strip()]
+
+
+def _ik_after(lines, key, n=1):
+    for i, x in enumerate(lines):
+        if x == key and i + n < len(lines):
+            return lines[i + n]
+    return ''
+
+
+def _ik_md(s, year, base=None):
+    # 「12月3日(木)」→ 2026/12/03（年またぎは上場日の年から戻す）
+    m = re.search(r'(\d{1,2})月(\d{1,2})日', s or '')
+    if not m:
+        return ''
+    mo, d = int(m.group(1)), int(m.group(2))
+    y = year
+    if base and mo > base.month + 1:
+        y -= 1
+    return '%04d/%02d/%02d' % (y, mo, d)
+
+
+def _ik_md2(s, year, base=None):
+    ms = re.findall(r'(\d{1,2})月(\d{1,2})日', s or '')
+    out = []
+    for mo, d in ms:
+        out.append(_ik_md('%s月%s日' % (mo, d), year, base))
+    return out
+
+
+def _next_weekday(ymd):
+    if not ymd:
+        return ''
+    d = dt.datetime.strptime(ymd, '%Y/%m/%d').date() + dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d += dt.timedelta(days=1)
+    return d.strftime('%Y/%m/%d')
+
+
+def ipokiso_one(url):
+    lines = _ik_text(get(url).decode('utf-8', 'ignore'))
+    joined = '\n'.join(lines)
+    if '上場中止' in joined or '上場延期' in joined:
+        return None
+    head = next((x for x in lines if re.search(r'（[0-9]{3}[0-9A-Z]）$', x)), '')
+    m = re.search(r'^(.*?)（([0-9]{3}[0-9A-Z])）$', head)
+    if not m:
+        return None
+    name, code = re.sub(r'\[.*?\]', '', m.group(1)).strip(), m.group(2)
+    lst = _ik_after(lines, '上場日')
+    ml = re.search(r'(\d{4})年(\d{1,2})月(\d{1,2})日', lst)
+    if not ml:
+        return None
+    ls = dt.date(int(ml.group(1)), int(ml.group(2)), int(ml.group(3)))
+    y = ls.year
+    bb = _ik_md2(_ik_after(lines, '抽選申込期間'), y, ls)
+    buy = _ik_md2(_ik_after(lines, '購入申込期間'), y, ls)
+    draw = _ik_md(_ik_after(lines, '当選発表日'), y, ls)
+    if len(bb) < 2:
+        return None
+    kari = _ik_after(lines, '仮条件')
+    kari = kari.replace(' ', '').replace('円～', '～') if re.search(r'\d', kari) else ''
+    kobo = _ik_after(lines, '公募価格')
+    kobo = '{:,}'.format(int(number(kobo))) if re.search(r'^[\d,]+円', kobo) else ''
+    souteki = _ik_after(lines, '想定価格')
+    if not kari and re.search(r'^[\d,]+円', souteki):
+        kari = souteki.replace(' ', '')
+    mk = re.search(r'【([^】]+)】', head + '\n' + joined[:3000])
+    unit = re.search(r'売買単位が([\d,]+)株', joined)
+    url_c = _ik_after(lines, '会社URL')
+    biz = re.search(r'事業内容は「([^」]+)」', joined)
+    end = bb[-1]
+    return {
+        'id': 'ik-' + code, 'code': code, 'sub': '', 'status': '', 'src': 'ipokiso',
+        'data1': name, 'data2': '', 'data3': kari, 'data4': bb[0], 'data5': '0:00',
+        'data6': end, 'data7': '', 'data8': unit.group(1).replace(',', '') if unit else '100',
+        'data9': _next_weekday(end), 'data10': kobo,
+        'data11': buy[0] if buy else '', 'data12': '0:00', 'data13': buy[-1] if buy else '', 'data14': '',
+        'data15': draw, 'data16': '', 'data17': draw, 'data18': ls.strftime('%Y/%m/%d'),
+        'data19': mk.group(1) if mk else '', 'data20': '',
+        'com': url_c if url_c.startswith('http') else '', 'data22': biz.group(1) if biz else '',
+        'data23': buy[-1] if buy else '',
+    }
+
+
+def fill_ipo_from_ipokiso():
+    ipos = load('ipo.json', [])
+    have = {x.get('code') for x in ipos}
+    page = get('https://www.ipokiso.com/company/schedule.html').decode('utf-8', 'ignore')
+    links = sorted(set(re.findall(r'href="(/company/20\d\d/[^"#]+\.html)"', page)))
+    lim = TODAY - dt.timedelta(days=45)
+    added = []
+    for ln in links:
+        try:
+            it = ipokiso_one('https://www.ipokiso.com' + ln)
+        except Exception as e:
+            print('ipokiso error', ln, e, file=sys.stderr)
+            continue
+        time.sleep(0.5)
+        if not it or it['code'] in have:
+            continue
+        if dt.datetime.strptime(it['data18'], '%Y/%m/%d').date() < lim:
+            continue
+        have.add(it['code'])
+        ipos.append(it)
+        added.append(it['code'])
+    if added:
+        save('ipo.json', ipos)
+    print('ipokiso added', added)
+
+
 def main():
+    try:
+        fill_ipo_from_ipokiso()
+    except Exception as e:
+        print('ipokiso error', e, file=sys.stderr)
     fetch_yoso()
     try:
         fetch_ipo_first(keep_ipo_history())
