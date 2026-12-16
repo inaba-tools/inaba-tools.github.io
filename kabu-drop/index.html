@@ -223,7 +223,7 @@ details.bkd summary{list-style:none;cursor:pointer;display:flex;justify-content:
 details.bkd summary::-webkit-details-marker{display:none}
 .prnote{font-size:11.5px;color:var(--mute);margin:16px 20px;line-height:1.7}
 .prnote a{color:var(--mute)}
-.prtop{font-size:11px;color:var(--mute);margin:2px 20px 0;line-height:1.5}
+.prtop{font-size:11px;color:var(--mute);margin:2px 20px 8px;line-height:1.5}
 .prtop b,.prb{display:inline-block;font-size:10px;font-weight:700;color:var(--mute);border:1px solid var(--ck);border-radius:4px;padding:0 4px;line-height:15px;margin-right:4px;vertical-align:1px}
 .bk .acts .prb{align-self:center;margin:0 -4px 0 0}
 .fxrisk{font-size:11px;color:var(--mute);margin:12px 20px;line-height:1.65}
@@ -1028,7 +1028,7 @@ const BKOPEN={off:false};
 function renderBrokers(){const el=$('#bkList');if(!el||!brokers.length)return;const Q=undecided(),U=brokers.filter(b=>isUse(b.id)),N=brokers.filter(b=>SET.use2[b.id]===false);
   const osu=b=>b.rec?'<span class="osu">おすすめ</span>':'';
   const info=b=>`<p>${esc(b.feat)}<br>お金：${esc(b.fundS||'—')}・外れたら：${esc(b.back||'—')}</p>`;
-  const ask=b=>`<div class="bk">${lg(b)}<div class="tx"><b>${esc(b.name)}</b>${osu(b)}${info(b)}<div class="acts"><button class="pr" data-use="${b.id}">使う</button><button data-unuse="${b.id}">使わない</button></div></div></div>`;
+  const ask=b=>`<div class="bk">${lg(b)}<div class="tx"><b>${esc(b.name)}</b>${osu(b)}${info(b)}<div class="acts"><button class="pr" data-use="${b.id}">使う</button><button data-unuse="${b.id}">使わない</button>${b.aff?`<span class="prb">PR</span><a href="${b.aff}" target="_blank" rel="nofollow noopener sponsored">口座を開設する</a>`:''}</div></div></div>`;
   const card=b=>{const own=hasAcc(b.id);return`<div class="bk">${lg(b)}<div class="tx"><b>${esc(b.name)}</b><span class="st ${own?'':'no'}">${own?'口座あり ✓':'口座まだ'}</span>${info(b)}
     <div class="acts">${own?`<button data-unacc="${b.id}">口座はまだ</button>`:`${b.aff?'<span class="prb">PR</span>':''}<a class="pr" href="${bkUrl(b)}" target="_blank" rel="noopener sponsored">口座を開設する</a><button data-acc="${b.id}">開設した</button>`}<button data-unuse="${b.id}">使わない</button></div></div></div>`};
   const off=b=>`<div class="bk">${lg(b)}<div class="tx"><b>${esc(b.name)}</b>${osu(b)}<div class="acts"><button data-use="${b.id}">使う</button></div></div></div>`;
