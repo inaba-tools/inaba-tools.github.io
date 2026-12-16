@@ -222,6 +222,11 @@ html.dark .tab .bdg{color:#3b1d1c}
 details.bkd summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:14px 20px 6px;font-size:13px;font-weight:700;color:var(--sub)}
 details.bkd summary::-webkit-details-marker{display:none}
 .prnote{font-size:11.5px;color:var(--mute);margin:16px 20px;line-height:1.7}
+.prnote a{color:var(--mute)}
+.prtop{font-size:11px;color:var(--mute);margin:2px 20px 0;line-height:1.5}
+.prtop b,.prb{display:inline-block;font-size:10px;font-weight:700;color:var(--mute);border:1px solid var(--ck);border-radius:4px;padding:0 4px;line-height:15px;margin-right:4px;vertical-align:1px}
+.bk .acts .prb{align-self:center;margin:0 -4px 0 0}
+.fxrisk{font-size:11px;color:var(--mute);margin:12px 20px;line-height:1.65}
 /* デザイン */
 .thm{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 16px}
 .thm button{border:2px solid var(--line);background:var(--card);border-radius:18px;padding:10px 6px 12px;font-size:13px;font-weight:600}
@@ -413,6 +418,7 @@ new MutationObserver(sw).observe(document.documentElement,{attributes:true,attri
 <section class="page on" id="p-today">
 <div class="hdr"><div><div class="dt" id="todayDate"></div><h1>KABU DROP</h1></div>
 <button class="gear" id="gearBtn" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg><span class="dotb" id="gearDot"></span></button></div>
+<p class="prtop"><b>PR</b>このアプリには証券会社・FX会社の広告（紹介リンク）が含まれます</p>
 <div id="todayBody"><div class="empty">読み込み中…</div></div>
 </section>
 <!-- 予定 -->
@@ -438,6 +444,7 @@ new MutationObserver(sw).observe(document.documentElement,{attributes:true,attri
 <div class="subh">設定</div>
 <div class="menu">
 <button class="mi" data-sub="acct"><span class="ic" style="background:#0b57d0"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span><span class="tx">証券口座<small id="bkSum">—</small></span><span class="bd" id="acctBdg"></span><i>›</i></button>
+<button class="mi" data-sub="fx"><span class="ic" style="background:#137333"><svg viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-8M15 7h5v5"/></svg></span><span class="tx">FX口座<small>FXをしている人向け</small></span><i>›</i></button>
 <button class="mi" data-sub="ntf"><span class="ic" style="background:#e37400"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg></span><span class="tx">通知<small id="ntfSum">オフ</small></span><i>›</i></button>
 <button class="mi" data-sub="gacc"><span class="ic" id="gIco" style="background:#5f6368"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.6"/><path d="M5 20c1.2-3.6 3.8-5.2 7-5.2s5.8 1.6 7 5.2"/></svg></span><span class="tx">アカウント<small id="gSum">ログインしていません</small></span><i>›</i></button>
 <button class="mi" data-sub="thm"><span class="ic" style="background:#3c4043"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="#fff"/></svg></span><span class="tx">デザイン<small id="thmSum">端末に合わせる</small></span><i>›</i></button>
@@ -447,7 +454,15 @@ new MutationObserver(sw).observe(document.documentElement,{attributes:true,attri
 
 <div class="sub" id="sub-acct"><div class="in"><div class="subtop"><button class="back"><b>‹</b>設定</button><h2>証券口座</h2></div>
 <div id="bkList"></div>
-<p class="prnote">PR：このページには証券会社の紹介リンク（広告）が含まれます。<br>リンクから口座を開設されると、運営者が紹介料を受け取ることがあります。<br>投資は元本割れのリスクがあります。<br>口座の開設は、各社の説明を読んでご自身で判断してください。</p>
+<p class="prnote">PR：このページには証券会社の紹介リンク（広告）が含まれます。<br>リンクから口座を開設されると、運営者が紹介料を受け取ることがあります。<br>投資は元本割れのリスクがあります。<br>口座の開設は、各社の説明を読んでご自身で判断してください。<br>手数料・リスクについて：<a href="https://www.matsui.co.jp/" target="_blank" rel="noopener">松井証券</a>・<a href="https://kabu.dmm.com/lp/ad-aa/general/" target="_blank" rel="noopener">DMM 株</a><br>松井証券株式会社　金融商品取引業者 関東財務局長(金商)第164号　加入協会：日本証券業協会、一般社団法人金融先物取引業協会<br>株式会社DMM.com証券　金融商品取引業者 関東財務局長(金商)第1629号　加入協会：日本証券業協会、一般社団法人金融先物取引業協会<br>2026年12月17日時点の情報です。</p>
+</div></div>
+
+<div class="sub" id="sub-fx"><div class="in"><div class="subtop"><button class="back"><b>‹</b>設定</button><h2>FX口座</h2></div>
+<p class="prtop" style="margin:6px 20px 0"><b>PR</b>このページには広告（紹介リンク）が含まれます</p>
+<div class="box"><b>FXをすでにやっている人向けです。</b><br>KABU DROPのIPO・分売には、FX口座はいりません。<br>FXは元本保証がなく、預けたお金より大きな損が出ることがあります。<br>よく分からないうちは、始めなくて大丈夫です。</div>
+<div class="menu"><div class="bk"><span class="lg" style="background:#1c1c1c">D</span><div class="tx"><b>DMM FX</b><p>株式会社DMM.com証券のFX（店頭外国為替証拠金取引）</p>
+<div class="acts"><span class="prb">PR</span><a class="pr" href="https://px.a8.net/svt/ejp?a8mat=4BGD76+5WJRQQ+1WP2+6JC82" target="_blank" rel="nofollow noopener sponsored">【PR】【DMM FX】アカウント登録のお申込みはこちら</a></div></div></div></div>
+<p class="fxrisk">【投資にかかる手数料、リスク等について】<br>店頭外国為替証拠金取引は、元本及び利益が保証されたものではありません。お取引の対象となる通貨ペアの価格の変動、スワップポイントの変動または、受け払いの逆転、各国の金融政策、金融指標の数値の変動によっては損失が生じることとなります。お預けいただく証拠金額に比べてお取引可能な金額が大きいため、その損失は預託された証拠金の額を上回るおそれがあります。<br>当社の提示するビッド価格（売付価格）とアスク価格（買付価格）には差（スプレッド）があります。相場急変動等により、スプレッド幅が拡大、または、意図した取引ができない可能性があります。<br>お取引に際しては契約締結前交付書面及び約款をよくお読みいただき、それら内容をご理解のうえ、お取引の最終決定は、お客様ご自身の判断と責任で行ってください。<br>詳しくは<a href="https://fx.dmm.com/lp/nmktg/lp0907open/" target="_blank" rel="noopener">DMM FXの手数料・リスクのページ</a>をご覧ください。<br>株式会社DMM.com証券　第一種金融商品取引業者/第二種金融商品取引業者　関東財務局長(金商)第1629号　商品先物取引業者　加入協会等：一般社団法人金融先物取引業協会<br>PR：リンクから口座を開設されると、運営者が紹介料を受け取ることがあります。<br>2026年12月17日時点の情報です。</p>
 </div></div>
 
 <div class="sub" id="sub-ntf"><div class="in"><div class="subtop"><button class="back"><b>‹</b>設定</button><h2>通知</h2></div>
@@ -480,7 +495,7 @@ new MutationObserver(sw).observe(document.documentElement,{attributes:true,attri
 <details class="qa"><summary>IPOって何？</summary><div class="a">これから<b>新しく上場する会社の株</b>を、上場の前に抽選で買えるしくみです。<br>人気の会社は上場した日に値段が上がることが多いので、当たったら<b>上場日の朝に売る</b>だけで利益になりやすいです。<br>外れたら、お金はそのまま口座に残ります。</div></details>
 <details class="qa"><summary>予想利益はどう計算している？</summary><div class="a">（初値予想 − 公開価格）× 株数 です。<br>公開価格が決まるまでは仮条件の上限、仮条件もまだなら想定価格で計算しています。<br>初値予想は96ut.comの数字です。<br>予想なので外れることもあります。</div></details>
 <details class="qa"><summary>どの会社で申し込むかはどう決めている？</summary><div class="a"><b>SBI証券はポイント用</b>：どのIPOも100株だけ申し込み、外れるたびにポイントを貯めます。<br><b>ほかの会社</b>：評価がS・A・Bで予想利益がプラスのときだけ、100株ずつ申し込みます。<br>評価C以下や予想がマイナスのときは、SBIだけにします。</div></details>
-<details class="qa"><summary>お金はいつ必要？</summary><div class="a">証券会社ごとに違います（目安）。<br><b>楽天</b>：抽選日の18時まで<br><b>SBI</b>：抽選日まで（同じお金でほかのIPOにも申し込める）<br><b>松井・野村・DMM株</b>：当たってから<br><b>三菱UFJ eスマート</b>：購入申込のとき<br>「今日」の「入れておくお金」に、会社ごとの金額と期限が出ます。</div></details>
+<details class="qa"><summary>お金はいつ必要？</summary><div class="a">証券会社ごとに違います（目安）。<br><b>楽天</b>：抽選日の18時まで<br><b>SBI</b>：抽選日まで（同じお金でほかのIPOにも申し込める）<br><b>松井・野村・DMM 株</b>：当たってから<br><b>三菱UFJ eスマート</b>：購入申込のとき<br>「今日」の「入れておくお金」に、会社ごとの金額と期限が出ます。</div></details>
 <details class="qa"><summary>当選しても買わなくていい？</summary><div class="a">いいです。<br>購入申込の期間に「購入」を押さなければ、買わなかった扱いになります。<br>公募割れしそうなときは、あえて買わないのも作戦です。<br>アプリでは「買わなかった」を押してください。</div></details>
 <details class="qa"><summary>評価 S・A・B・C・D って？</summary><div class="a">予想サイトの管理人がつけた人気の目安です。<br><b>S・A</b>：かなり人気<br><b>B</b>：まあまあ人気<br><b>C</b>：少し上がるかも<br><b>D</b>：公募割れの心配あり</div></details>
 <details class="qa"><summary>SBIのポイントって？</summary><div class="a">SBI証券でIPOに外れるたびに<b>1ポイント</b>貯まります。<br>ふだんは使わずに貯めて、評価S・Aの人気IPOで一気に使うのが基本です。<br>アプリの数字は、落選を記録した数から数えた目安です（設定 → 証券口座 で直せます）。</div></details>
@@ -1015,7 +1030,7 @@ function renderBrokers(){const el=$('#bkList');if(!el||!brokers.length)return;co
   const info=b=>`<p>${esc(b.feat)}<br>お金：${esc(b.fundS||'—')}・外れたら：${esc(b.back||'—')}</p>`;
   const ask=b=>`<div class="bk">${lg(b)}<div class="tx"><b>${esc(b.name)}</b>${osu(b)}${info(b)}<div class="acts"><button class="pr" data-use="${b.id}">使う</button><button data-unuse="${b.id}">使わない</button></div></div></div>`;
   const card=b=>{const own=hasAcc(b.id);return`<div class="bk">${lg(b)}<div class="tx"><b>${esc(b.name)}</b><span class="st ${own?'':'no'}">${own?'口座あり ✓':'口座まだ'}</span>${info(b)}
-    <div class="acts">${own?`<button data-unacc="${b.id}">口座はまだ</button>`:`<a class="pr" href="${bkUrl(b)}" target="_blank" rel="noopener sponsored">口座を開設する</a><button data-acc="${b.id}">開設した</button>`}<button data-unuse="${b.id}">使わない</button></div></div></div>`};
+    <div class="acts">${own?`<button data-unacc="${b.id}">口座はまだ</button>`:`${b.aff?'<span class="prb">PR</span>':''}<a class="pr" href="${bkUrl(b)}" target="_blank" rel="noopener sponsored">口座を開設する</a><button data-acc="${b.id}">開設した</button>`}<button data-unuse="${b.id}">使わない</button></div></div></div>`};
   const off=b=>`<div class="bk">${lg(b)}<div class="tx"><b>${esc(b.name)}</b>${osu(b)}<div class="acts"><button data-use="${b.id}">使う</button></div></div></div>`;
   el.innerHTML=`<div class="box"><h3>このアプリのやり方</h3><p><b>SBI証券はポイント用</b>：どのIPOも100株。<br>ポイントは貯めて、評価S・Aで使います。</p><p><b>ほかの会社はくじを増やす用</b>：評価S・A・Bで予想利益がプラスのときだけ100株ずつ。</p>
    <div class="pts"><span>SBIのポイント（目安）</span><b>${sbiPts()}P</b><button id="ptEdit">直す</button></div></div>
