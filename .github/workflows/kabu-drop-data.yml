@@ -1,5 +1,5 @@
 name: kabu-drop data
-# KABU DROPの通知だけ。データは大元（kabu-data）の更新が終わった後に読む
+# KABU DROPの通知と、銘柄ごとのページ（ipo/）づくり。データは大元（kabu-data）の更新が終わった後に読む
 on:
   workflow_run:
     workflows: ['kabu data']
@@ -24,11 +24,13 @@ jobs:
         run: |
           for i in 1 2 3; do pip install -q pywebpush==2.5.0 && break; sleep 20; done
           python3 kabu-drop/tools/notify.py || true
-      - name: 送った記録を保存
+      - name: 銘柄ごとのページを作る
+        run: python3 kabu-drop/tools/pages.py || true
+      - name: 送った記録とページを保存
         run: |
           git config user.name "kabu-drop-bot"
           git config user.email "noreply@anthropic.com"
-          git add kabu-drop/data
+          git add kabu-drop/data kabu-drop/ipo kabu-drop/sitemap.xml
           git diff --cached --quiet && exit 0
-          git commit -m "kabu-drop: 通知の記録"
+          git commit -m "kabu-drop: 通知の記録・銘柄ページ"
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
