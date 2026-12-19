@@ -85,9 +85,10 @@ for x in load('ipo.json', []):
     if isinstance(x, dict) and code_ok(x.get('code')):
         hist[x['code']] = x
 first = load('ipo_first.json', {})
+PR_EXTRA = ('iwaicosmo',)  # おすすめ(rec)ではないが紹介枠に出す会社
 try:
     with open(os.path.join(ROOT, 'kabu-drop', 'data', 'brokers.json'), encoding='utf-8') as _f:
-        BROKERS = [b for b in json.load(_f).get('items', []) if b.get('aff') and b.get('rec')]
+        BROKERS = [b for b in json.load(_f).get('items', []) if b.get('aff') and (b.get('rec') or b.get('id') in PR_EXTRA)]
 except Exception:
     BROKERS = []
 
