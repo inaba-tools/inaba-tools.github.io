@@ -608,7 +608,7 @@ def week_page():
 
 
 def sitemap():
-    urls = [(BASE, TODAY, 'daily', '1.0'), (BASE + 'ipo/', TODAY, 'daily', '0.9'), (BASE + 'ipo/week.html', TODAY, 'daily', '0.9')]
+    urls = [(BASE, TODAY, 'daily', '1.0'), (BASE + 'ipo/', TODAY, 'daily', '0.9'), (BASE + 'ipo/week.html', TODAY, 'daily', '0.9'), (BASE + 'start.html', datetime.date(2026, 12, 20), 'monthly', '0.8')]
     for i in items:
         last = modified(i)
         urls.append((f'{BASE}ipo/{i["code"]}.html', last, 'daily' if status(i) != '上場済み' else 'monthly', '0.7'))
