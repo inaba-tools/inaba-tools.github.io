@@ -183,6 +183,7 @@ details[open] summary:after{content:"－"}
 .qa{border-top:1px solid var(--line);padding:9px 0}
 .qa b{display:block;font-size:13px}
 .qa span{font-size:13px;color:var(--sub)}
+.sub{display:block;text-align:center;font-size:13px;color:var(--mute);text-decoration:underline;margin:10px 12px 0}
 .btn{display:block;margin:10px 12px 0;background:var(--ink);color:var(--bg);text-align:center;font-weight:800;font-size:15px;border-radius:14px;padding:13px}
 .list{padding-bottom:4px}
 .list a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
@@ -437,6 +438,7 @@ def stock_page(i):
         h += '</details>\n'
 
     h += '<a class="btn" href="../">これから抽選がある株を見る</a>\n'
+    h += '<a class="sub" href="week.html">今週申し込めるIPOの一覧 ›</a>\n'
     others = [o for o in items if o['code'] != code and status(o) != '上場済み'][:3]
     others += [o for o in items if o['code'] != code and status(o) == '上場済み'][:6 - len(others)]
     if others:
@@ -491,6 +493,7 @@ def index_page():
             h += f'<a href="{i["code"]}.html"><span>{q(i["name"])}</span>{right(i)}</a>'
         h += '</div></div>\n'
     h += '<a class="btn" href="../">今日申し込める株をKABU DROPで見る</a>\n'
+    h += '<a class="sub" href="week.html">今週申し込めるIPOの一覧 ›</a>\n'
     if done:
         h += '<div class="sec"><h2>上場した株と、当たった人の結果</h2><p class="note">多くの株は100株から買えます。<br>その株数を上場した日の最初の値段で売った場合の差です。</p><div class="list">'
         for i in done:
@@ -500,8 +503,83 @@ def index_page():
     return h
 
 
+def week_page():
+    # 「今週申し込めるIPO」：今申し込める株・7日以内に申し込みが始まる株・7日以内に上場する株
+    url = BASE + 'ipo/week.html'
+    t = TODAY
+    end = t + datetime.timedelta(days=7)
+    now = sorted([i for i in items if i['bb1'] and i['bb2'] and i['bb1'] <= t <= i['bb2']], key=lambda i: i['bb2'])
+    soon = sorted([i for i in items if i['bb1'] and t < i['bb1'] <= end], key=lambda i: i['bb1'])
+    lst = sorted([i for i in items if i['list'] and t <= i['list'] <= end and not listed(i)], key=lambda i: i['list'])
+    nxt = sorted([i for i in items if i['bb1'] and i['bb1'] > end], key=lambda i: i['bb1'])
+    rng_txt = f'{t.month}月{t.day}日〜{end.month}月{end.day}日'
+    title = '今週申し込めるIPO｜抽選の締切日・当たったら要るお金（毎日更新）｜KABU DROP'
+    names = '、'.join(short(i['name']) for i in (now + soon)[:4])
+    desc = (f'{rng_txt}に抽選に申し込めるIPO（新しく上場する株）を、締切日と当たったら要るお金つきでまとめています。'
+            + (f'{names}など。' if names else '') + '毎日自動で更新しています。')
+    allx = now + soon + lst
+    ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "KABU DROP", "item": BASE},
+            {"@type": "ListItem", "position": 2, "name": "IPO日程一覧", "item": BASE + 'ipo/'},
+            {"@type": "ListItem", "position": 3, "name": "今週申し込めるIPO", "item": url}]},
+        {"@type": "CollectionPage", "name": title, "url": url, "description": desc, "inLanguage": "ja",
+         "dateModified": TODAY.isoformat()},
+        {"@type": "ItemList", "itemListElement": [
+            {"@type": "ListItem", "position": n + 1, "name": short(i['name']), "url": f'{BASE}ipo/{i["code"]}.html'}
+            for n, i in enumerate(allx)]},
+    ]}
+
+    def money(i):
+        need, est = need_money(i)
+        return f'{man(need)}{"くらい" if est else ""}' if need else '未定'
+
+    def row(i, right_txt, cls=''):
+        return (f'<a href="{i["code"]}.html"><span>{q(i["name"])}</span>'
+                f'<span class="r {cls}">{right_txt}<br><span style="font-weight:400;color:var(--mute)">当たったら{money(i)}</span></span></a>')
+
+    h = head(title, desc, url, ld)
+    h += '<div class="crumb"><a href="./">IPO日程一覧</a> › 今週申し込めるIPO</div>\n'
+    h += f'<h1>今週申し込めるIPO</h1><div class="meta">{rng_txt}・毎日自動で更新</div>\n'
+    if now:
+        first = now[0]
+        big = tile('今、抽選に申し込める株は？', f'{len(now)}社',
+                   f'いちばん早い締切は{q(first["name"])}の{md(first["bb2"])}（{left(first["bb2"])}）。<br>申し込むだけならタダ。', 'big b1')
+    elif soon:
+        first = soon[0]
+        big = tile('次に申し込めるのは？', md(first['bb1']),
+                   f'{q(first["name"])}から。あと{(first["bb1"] - t).days}日で始まる。<br>申し込むだけならタダ。', 'big b1', 'dt')
+    elif nxt:
+        first = nxt[0]
+        big = tile('今週は申し込める株がありません', f'次は{md(first["bb1"])}から',
+                   f'{q(first["name"])}の抽選が始まる予定です。', 'big y1', 'dt')
+    else:
+        big = tile('今週は申し込める株がありません', '発表待ち', '新しい株が発表されたら、ここに出します。', 'big y1', 'dt')
+    h += '<div class="g">' + big + '</div>\n'
+    if now:
+        h += '<div class="sec"><h2>今、申し込める株</h2><div class="list">'
+        h += ''.join(row(i, f'{sd(i["bb2"])}まで', 'bv') for i in now)
+        h += '</div></div>\n'
+    if soon:
+        h += '<div class="sec"><h2>今週中に申し込みが始まる株</h2><div class="list">'
+        h += ''.join(row(i, f'{sd(i["bb1"])}から') for i in soon)
+        h += '</div></div>\n'
+    if lst:
+        h += '<div class="sec"><h2>今週上場する株</h2><div class="list">'
+        h += ''.join(row(i, f'{sd(i["list"])}上場') for i in lst)
+        h += '</div></div>\n'
+    h += ('<div class="box"><div class="q">申し込みの流れ</div><p>①証券会社のアプリで抽選に申し込む（タダ）。<br>'
+          '②数日後に当たったか分かる。<br>③当たった人だけ「買う」を押してお金を払う。<br>④上場した日から売れる。</p></div>\n')
+    h += '<a class="btn" href="../">KABU DROPで毎日の申し込みを見る</a>\n'
+    h += '<details><summary>上場した株と、当たった人の結果</summary><div class="list">'
+    h += ''.join(f'<a href="{i["code"]}.html"><span>{q(i["name"])}</span>{right(i)}</a>' for i in [x for x in items if listed(x)][:8])
+    h += '</div></details>\n'
+    h += FOOT
+    return h
+
+
 def sitemap():
-    urls = [(BASE, TODAY, 'daily', '1.0'), (BASE + 'ipo/', TODAY, 'daily', '0.9')]
+    urls = [(BASE, TODAY, 'daily', '1.0'), (BASE + 'ipo/', TODAY, 'daily', '0.9'), (BASE + 'ipo/week.html', TODAY, 'daily', '0.9')]
     for i in items:
         last = modified(i)
         urls.append((f'{BASE}ipo/{i["code"]}.html', last, 'daily' if status(i) != '上場済み' else 'monthly', '0.7'))
@@ -530,6 +608,7 @@ if __name__ == '__main__':
         keep.add(fn)
         write(os.path.join(OUT, fn), stock_page(i))
     keep.add('index.html')
+    write(os.path.join(OUT, 'week.html'), week_page())
     write(os.path.join(OUT, 'index.html'), index_page())
     write(os.path.join(ROOT, 'kabu-drop', 'sitemap.xml'), sitemap())
     print(f'銘柄ページ {len(items)} 件を作成')
