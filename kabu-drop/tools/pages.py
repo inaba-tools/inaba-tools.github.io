@@ -418,6 +418,8 @@ def stock_page(i):
     chip = {'上場済み': '<span class="chip">上場済み</span>', '抽選申込中': '<span class="chip now">抽選申込中</span>',
             '購入申込中': '<span class="chip now">「買う」を押す期間</span>', '本日上場': '<span class="chip now">今日上場</span>',
             '申込前': '<span class="chip">申し込みはこれから</span>'}.get(st, '<span class="chip">上場前</span>')
+    if st == '上場前' and i['draw'] and i['bb2'] and i['bb2'] < TODAY <= i['draw'] and (not i['buy1'] or TODAY < i['buy1']):
+        chip = f'<span class="chip now">{"抽選結果の日" if TODAY == i["draw"] else "抽選結果待ち"}</span>'
     mk = f'{e(i["mkt"])}・' if i['mkt'] else ''
     h += f'<h1>{q(name)}のIPO</h1><div class="meta">{mk}{md(i["list"])}上場{chip}</div>\n'
     h += prog(i) + '\n' + tiles(i) + '\n'
