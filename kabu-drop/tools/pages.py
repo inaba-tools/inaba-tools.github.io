@@ -141,53 +141,58 @@ def status(i):
 
 
 CSS = """
-:root{--bg:#f4f6f8;--card:#fff;--ink:#1a1d21;--sub:#5f6670;--mute:#8a919a;--line:#e8ebef;--g:#0f7a3d;--g2:#e6f4ea;--r:#c5221f;--r2:#fce8e6;--b:#0b57d0;--b2:#e8f0fe;--dot:#d5d9de}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1012;--card:#1b1e22;--ink:#eceef1;--sub:#b2b8bf;--mute:#8a919a;--line:#2b2f35;--g:#6fcf8e;--g2:#15281b;--r:#f28b82;--r2:#301a19;--b:#8ab4f8;--b2:#1b2738;--dot:#3a3f46}}
+:root{--bg:#f4f5f7;--card:#fff;--ink:#16181b;--sub:#3d434a;--mute:#6b727c;--faint:#9aa0a8;--line:#eef0f3;--bar:#dfe3e8;--g:#0f7a3d;--r:#c5221f;--b:#0b57d0;--gy:#5f6670;--on:#fff;--onsub:rgba(255,255,255,.82)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1012;--card:#1b1e22;--ink:#eceef1;--sub:#c3c8ce;--mute:#9aa1a9;--faint:#7d838b;--line:#2b2f35;--bar:#33383f;--g:#1f8f4e;--r:#c74440;--b:#2f6fe0;--gy:#4a5058}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;line-height:1.5;-webkit-text-size-adjust:100%}
 a{color:inherit;text-decoration:none}
-.w{max-width:560px;margin:0 auto;padding:0 0 36px}
-.bar{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;padding:14px 18px}
-.bar img{width:26px;height:26px;border-radius:7px}
-.crumb{font-size:12px;color:var(--mute);margin:0 18px 10px}
-.hero{margin:0 14px;border-radius:24px;color:#fff;padding:22px 20px 20px;background:linear-gradient(160deg,#0f7a3d,#0a5a2c)}
-.hero.dn{background:linear-gradient(160deg,#9b2c2c,#6e1f1f)}
-.hero.ev{background:linear-gradient(160deg,#4a5563,#343c46)}
-.hero.up{background:linear-gradient(160deg,#1d5fd6,#123f96)}
-.hero .k{font-size:13px;opacity:.88}
-.hero h1{font-size:21px;margin:2px 0 14px;line-height:1.4;font-weight:800}
-.hero .big{font-size:44px;font-weight:900;letter-spacing:-1px;line-height:1.05;margin:2px 0}
-.hero .mid{font-size:30px;font-weight:900;line-height:1.2;margin:2px 0}
-.hero .s{font-size:14px;margin-top:8px;opacity:.95}
-.pair{display:flex;gap:8px;margin:12px 14px 0}
-.pair div{flex:1;background:var(--card);border-radius:16px;padding:12px 10px;text-align:center}
-.pair b{display:block;font-size:20px}
-.pair span{font-size:12px;color:var(--sub)}
-.sec{margin:12px 14px 0;background:var(--card);border-radius:20px;padding:18px 18px 8px}
-.sec h2{font-size:15px;margin:0 0 14px}
-.tl{position:relative;padding-left:26px}
-.tl:before{content:"";position:absolute;left:8px;top:8px;bottom:22px;width:2px;background:var(--line)}
-.st{position:relative;padding:0 0 18px}
-.st:before{content:"";position:absolute;left:-23px;top:5px;width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid var(--dot)}
-.st.done:before{background:var(--g);border-color:var(--g)}
-.st.now:before{background:var(--b);border-color:var(--b);box-shadow:0 0 0 4px var(--b2)}
-.st .d{font-size:13px;font-weight:800;color:var(--sub)}
-.st.done .d{color:var(--g)}.st.now .d{color:var(--b)}
-.st .t{font-size:17px;font-weight:800}
-.st .n{font-size:13px;color:var(--sub)}
-.now-tag{display:inline-block;font-size:11px;font-weight:800;background:var(--b);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
-.p{font-size:15px;margin:0 0 12px}
-.qa{border-top:1px solid var(--line);padding:12px 0}
-.qa:first-of-type{border-top:0;padding-top:0}
-.qa b{display:block;font-size:14px}
-.qa span{font-size:14px;color:var(--sub)}
-.btn{display:block;margin:14px 14px 0;background:var(--ink);color:var(--bg);text-align:center;font-weight:800;border-radius:16px;padding:16px}
-.list a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--line);font-size:15px}
-.list a:first-child{border-top:0;padding-top:2px}
-.list .r{font-size:13px;color:var(--sub);white-space:nowrap}
-.list .gv{font-weight:800;color:var(--g)}.list .rv{font-weight:800;color:var(--r)}
-.note{font-size:12px;color:var(--mute);margin:0 0 10px}
-footer{font-size:12px;color:var(--mute);margin:18px 18px 0}
+.w{max-width:560px;margin:0 auto;padding:0 0 28px}
+.bar{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;padding:10px 16px 0}
+.bar img{width:20px;height:20px;border-radius:5px}
+.crumb{font-size:11px;color:var(--faint);margin:2px 16px 0}
+h1{font-size:20px;line-height:1.35;margin:6px 16px 2px;font-weight:800}
+.meta{font-size:12px;color:var(--mute);margin:0 16px}
+.chip{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:1px;background:var(--bar);color:var(--sub)}
+.chip.now{background:var(--b);color:#fff}
+.prog{margin:10px 16px 0;display:flex;gap:4px}
+.prog div{flex:1;text-align:center;font-size:10.5px;color:var(--faint)}
+.prog div:before{content:"";display:block;height:5px;border-radius:3px;background:var(--bar);margin-bottom:4px}
+.prog .done{color:var(--g)}.prog .done:before{background:var(--g)}
+.prog .now{color:var(--b);font-weight:800}.prog .now:before{background:var(--b)}
+.g{margin:8px 12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--card);border-radius:16px;padding:11px 12px}
+.tile .q{font-size:11.5px;color:var(--mute)}
+.tile .a{font-size:19px;font-weight:900;line-height:1.25;margin-top:2px}
+.tile .a.sm{font-size:15px}
+.tile .a.mu{color:var(--mute)}
+.tile .n{font-size:11px;color:var(--mute);margin-top:2px;line-height:1.4}
+.tile.big{grid-column:1/3;color:var(--on)}
+.tile.big .q,.tile.big .n{color:var(--onsub)}
+.tile.big .a{font-size:30px;letter-spacing:-.3px}
+.tile.big .a.dt{font-size:26px}
+.tile.big.g1{background:var(--g)}.tile.big.r1{background:var(--r)}.tile.big.b1{background:var(--b)}.tile.big.y1{background:var(--gy)}
+.box{margin:8px 12px 0;background:var(--card);border-radius:16px;padding:11px 12px}
+.box .q{font-size:11.5px;color:var(--mute)}
+.box p{margin:2px 0 0;font-size:13px;color:var(--sub)}
+.box .lk{display:inline-block;margin-top:4px;font-size:12px;color:var(--mute);text-decoration:underline}
+details{margin:8px 12px 0;background:var(--card);border-radius:14px;padding:0 14px}
+summary{list-style:none;cursor:pointer;font-size:14px;font-weight:800;padding:11px 0;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";color:var(--faint);font-weight:400}
+details[open] summary:after{content:"－"}
+.qa{border-top:1px solid var(--line);padding:9px 0}
+.qa b{display:block;font-size:13px}
+.qa span{font-size:13px;color:var(--sub)}
+.btn{display:block;margin:10px 12px 0;background:var(--ink);color:var(--bg);text-align:center;font-weight:800;font-size:15px;border-radius:14px;padding:13px}
+.list{padding-bottom:4px}
+.list a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
+.sec .list a:first-child{border-top:0}
+.list .r{font-size:12px;color:var(--mute);white-space:nowrap}
+.list .gv{font-weight:800;color:var(--g)}.list .rv{font-weight:800;color:var(--r)}.list .bv{font-weight:800;color:var(--b)}
+.sec{margin:8px 12px 0;background:var(--card);border-radius:16px;padding:11px 14px 4px}
+.sec h2{font-size:14px;margin:0 0 2px}
+.note{font-size:11.5px;color:var(--mute);margin:0 0 4px}
+footer{font-size:10.5px;color:var(--faint);margin:12px 16px 0;line-height:1.6}
 footer a{text-decoration:underline}
 """
 
@@ -218,13 +223,14 @@ def head(title, desc, url, ld):
 <meta property="og:image" content="{BASE}ogp.png">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f4f6f8">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <style>{CSS}</style>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head><body><div class="w">
-<a class="bar" href="../"><img src="../icon-192.png" alt="" width="26" height="26">KABU DROP</a>
+<a class="bar" href="../"><img src="../icon-192.png" alt="" width="20" height="20">KABU DROP</a>
 """
 
 
@@ -251,6 +257,17 @@ def rng(a, b):
     return md(a or b)
 
 
+def sd(d):
+    # 短い日付「12/7(月)」
+    return f'{d.month}/{d.day}({WD[d.weekday()]})' if d else '未定'
+
+
+def srng(a, b):
+    if a and b and a != b:
+        return f'{sd(a)}〜{sd(b)}'
+    return sd(a or b)
+
+
 def need_money(i):
     # 当たった時に払うお金（決まっていなければ仮の値段の上限で目安）
     if i['price']:
@@ -263,57 +280,96 @@ def need_money(i):
     return None, False
 
 
-def steps(i):
+def listed(i):
+    return status(i) == '上場済み'
+
+
+def prog(i):
+    # ①申し込む→②当たりが分かる→③「買う」を押す→④上場 の進み具合（済み・今ここ）
     t = TODAY
-    raw = [
-        (i['bb1'], i['bb2'], '抽選に申し込む', '証券会社のアプリで「欲しい」と出すだけ。お金はかからない'),
-        (i['draw'], i['draw'], '当たったか分かる', '外れたら何も起きない'),
-        (i['buy1'], i['buy2'], '当たった人は「買う」を押す', None),
-        (i['list'], i['list'], '上場。売れるようになる', None),
-    ]
-    need, est = need_money(i)
+    raw = [(i['bb1'], i['bb2'], '申し込む'), (i['draw'], i['draw'], '当たりが分かる'),
+           (i['buy1'], i['buy2'], '「買う」を押す'), (i['list'], i['list'], '上場')]
     out = []
-    for n, (a, b, title, note) in enumerate(raw):
-        if n == 2:
-            note = f'ここで{man(need)}{"くらい" if est else ""}が必要' if need else '当たった人だけお金を払う'
-        if n == 3:
-            note = f'この日の最初の値段は{man(i["open"] * i["unit"])}' if i.get('open') else 'この日から売れる'
+    for a, b, label in raw:
         end = b or a
-        if end and end < t:
+        if listed(i) or (end and end < t):
             cls = 'done'
-        elif a and a <= t <= (b or a):
+        elif a and a <= t <= end:
             cls = 'now'
         else:
             cls = ''
-        out.append((cls, rng(a, b), f'{"①②③④"[n]} {title}', note))
-    return out
+        out.append(f'<div class="{cls}">{label}</div>')
+    return '<div class="prog">' + ''.join(out) + '</div>'
 
 
-def hero(i):
-    st = status(i)
-    name = q(i['name'])
+def left(d):
+    n = (d - TODAY).days
+    return '今日まで' if n <= 0 else f'あと{n}日'
+
+
+def tile(q_, a, n='', cls='', acls=''):
+    nn = f'<div class="n">{n}</div>' if n else ''
+    return f'<div class="tile {cls}"><div class="q">{q_}</div><div class="a {acls}">{a}</div>{nn}</div>'
+
+
+def tiles(i):
+    # 知りたいことに答えるマス（いちばん大事な1つを大きく）
+    t = TODAY
     need, est = need_money(i)
-    if i.get('open') is not None and i['price']:
-        d = i['diff']
-        cls = 'hero' if d > 0.5 else ('hero dn' if d < -0.5 else 'hero ev')
-        return (f'<div class="{cls}"><div class="k">{ymd(i["list"])}に上場した株</div><h1>{name}のIPO</h1>'
-                f'<div class="k">抽選に当たって、上場した日に売った人は</div><div class="big">{sign_man(d)}</div>'
-                f'<div class="s">{man(i["price"] * i["unit"])}で買えた株が、上場した日に{man(i["open"] * i["unit"])}に</div></div>')
-    if st == '抽選申込中':
-        k, big, s = '今、抽選に申し込めます', f'{md(i["bb2"])}まで', f'上場は{md(i["list"])}'
-    elif st == '申込前':
-        days = (i['bb1'] - TODAY).days if i['bb1'] else None
-        k = f'抽選の申し込みまで あと{days}日' if days is not None else '抽選の申し込みはこれから'
-        big, s = rng(i['bb1'], i['bb2']), f'上場は{md(i["list"])}'
-    elif st == '購入申込中':
-        k, big, s = '当たった人が「買う」を押す期間です', f'{md(i["buy2"])}まで', f'上場は{md(i["list"])}'
-    elif st == '本日上場':
-        k, big, s = '今日、上場します', md(i['list']), '最初の値段がついたら、ここに結果を出します'
+    ku = 'くらい' if est else ''
+    unit = f'{i["unit"]:,}株'
+    money_t = tile('当たったらいくら要る？', f'{man(need)}{ku}' if need else '未定',
+                   (f'{unit}・{srng(i["buy1"], i["buy2"])}に払う' if i['buy1'] else f'{unit}・当たった人だけ') +
+                   ('<br>値段が決まるまでの目安' if est else ''))
+    if listed(i):
+        if i.get('open') is not None and i['price']:
+            d = i['diff']
+            if d > 0.5:
+                c, qq = 'g1', '当たって、上場した日に売ったら、いくら増えた？'
+            elif d < -0.5:
+                c, qq = 'r1', '当たって、上場した日に売ったら、いくら減った？'
+            else:
+                c, qq = 'y1', '当たって、上場した日に売ったら？'
+            big = tile(qq, sign_man(d),
+                       f'{man(i["price"] * i["unit"])}で買えた株が、上場した日に{man(i["open"] * i["unit"])}に（{unit}）', 'big ' + c)
+        else:
+            big = tile(f'{md(i["list"])}に上場しました', '結果をまとめ中', '上場した日の値段が分かったら、ここに出します', 'big y1', 'dt')
+        return ('<div class="g">' + big +
+                tile('いつ申し込めた？', srng(i['bb1'], i['bb2']), '受付は終わりました', '', 'sm mu') +
+                tile('当たったらいくら要った？', man(need) if need else '未定', f'{unit}・当たった人だけ') + '</div>')
+    if i['bb1'] and i['bb2'] and i['bb1'] <= t <= i['bb2']:
+        big = tile('いつまで申し込める？', f'{md(i["bb2"])}まで',
+                   f'{left(i["bb2"])}・証券会社のアプリで申し込む。<br>申し込むだけならタダ。', 'big b1', 'dt')
+        second = tile('いつ当たりが分かる？', sd(i['draw']), f'上場は{sd(i["list"])}')
+    elif i['bb1'] and t < i['bb1']:
+        n = (i['bb1'] - t).days
+        big = tile('いつ申し込める？', srng(i['bb1'], i['bb2']),
+                   f'あと{n}日で始まる。<br>申し込むだけならタダ。', 'big b1', 'dt')
+        second = tile('いつ当たりが分かる？', sd(i['draw']), f'上場は{sd(i["list"])}')
+    elif i['draw'] and t <= i['draw'] and (not i['buy1'] or t < i['buy1']):
+        big = tile('当たったか分かるのは？', md(i['draw']),
+                   '申し込みは締め切りました。<br>証券会社のアプリで結果を見られます。', 'big b1', 'dt')
+        second = tile('上場はいつ？', sd(i['list']), i['mkt'])
+    elif i['buy2'] and t <= i['buy2']:
+        big = tile('当たった人は「買う」をいつまでに押す？', f'{md(i["buy2"])}まで',
+                   f'{left(i["buy2"])}・押さないと当たりが取り消し。<br>外れた人は何もしなくていい。', 'big b1', 'dt')
+        second = tile('上場はいつ？', sd(i['list']), i['mkt'])
+    elif i['list'] and i['list'] == t:
+        big = tile('上場はいつ？', '今日上場します', '上場した日の値段が分かったら、ここに結果を出します。', 'big b1', 'dt')
+        second = tile('抽選の申し込み', srng(i['bb1'], i['bb2']), '受付は終わりました', '', 'sm mu')
     else:
-        k, big, s = 'もうすぐ上場します', md(i['list']), '上場した日の値段が出たら、ここに結果を出します'
-    money = f'<div class="s">当たったら払うお金：{man(need)}{"くらい" if est else ""}（{i["unit"]:,}株）</div>' if need else ''
-    return (f'<div class="hero up"><div class="k">{ymd(i["list"])}に上場{"" if st == "本日上場" else "予定"}</div><h1>{name}のIPO</h1>'
-            f'<div class="k">{k}</div><div class="mid">{big}</div><div class="s">{s}</div>{money}</div>')
+        big = tile('上場はいつ？', md(i['list']),
+                   (f'{left(i["list"]).replace("まで", "")}・' if i['list'] else '') + '上場した日の値段が分かったら、ここに結果を出します。',
+                   'big b1', 'dt')
+        second = tile('抽選の申し込み', srng(i['bb1'], i['bb2']), '受付は終わりました', '', 'sm mu')
+    return '<div class="g">' + big + money_t + second + '</div>'
+
+
+def biz_text(s):
+    s = s.strip()
+    if s and not s.endswith('。'):
+        s += '。' if '会社' in s else 'の会社。'
+    return s
 
 
 def stock_page(i):
@@ -358,39 +414,34 @@ def stock_page(i):
             {"@type": "Question", "name": qq, "acceptedAnswer": {"@type": "Answer", "text": aa}} for qq, aa in faq]})
 
     h = head(title, desc, url, ld)
-    h += f'<div class="crumb"><a href="../">KABU DROP</a> › <a href="./">IPO日程一覧</a> › {e(sn)}</div>\n'
-    h += hero(i) + '\n'
-
-    if i.get('open') is not None and i['price']:
-        h += (f'<div class="pair"><div><b>{man(i["price"] * i["unit"])}</b><span>当たった時に<br>払ったお金</span></div>'
-              f'<div><b>{man(i["open"] * i["unit"])}</b><span>上場した日の<br>最初の値段</span></div></div>\n')
-
-    h += f'<div class="sec"><h2>{"いつ何をした？" if st == "上場済み" else "いつ何をする？"}</h2><div class="tl">'
-    for cls, d, t, n in steps(i):
-        tag = '<span class="now-tag">今ここ</span>' if cls == 'now' else ''
-        h += f'<div class="st {cls}"><div class="d">{d}{tag}</div><div class="t">{e(t)}</div><div class="n">{e(n)}</div></div>'
-    h += '</div></div>\n'
+    h += f'<div class="crumb"><a href="./">IPO日程一覧</a> › {e(sn)}</div>\n'
+    chip = {'上場済み': '<span class="chip">上場済み</span>', '抽選申込中': '<span class="chip now">抽選申込中</span>',
+            '購入申込中': '<span class="chip now">「買う」を押す期間</span>', '本日上場': '<span class="chip now">今日上場</span>',
+            '申込前': '<span class="chip">申し込みはこれから</span>'}.get(st, '<span class="chip">上場前</span>')
+    mk = f'{e(i["mkt"])}・' if i['mkt'] else ''
+    h += f'<h1>{q(name)}のIPO</h1><div class="meta">{mk}{md(i["list"])}上場{chip}</div>\n'
+    h += prog(i) + '\n' + tiles(i) + '\n'
 
     if i['biz']:
-        h += f'<div class="sec"><h2>どんな会社？</h2><p class="p">{br(i["biz"])}</p>'
+        h += f'<div class="box"><div class="q">どんな会社？</div><p>{br(biz_text(i["biz"]))}</p>'
         if i['site'].startswith('http'):
-            h += f'<p class="note"><a href="{e(i["site"])}" rel="nofollow noopener" target="_blank" style="text-decoration:underline">会社のサイト</a>・{e(i["mkt"])}</p>'
+            h += f'<a class="lk" href="{e(i["site"])}" rel="nofollow noopener" target="_blank">会社のサイトを見る</a>'
         h += '</div>\n'
 
     if faq:
-        h += '<div class="sec"><h2>よくある質問</h2>'
+        h += '<details><summary>よくある質問</summary>'
         for qq, aa in faq:
             h += f'<div class="qa"><b>{e(qq)}</b><span>{e(aa)}</span></div>'
-        h += '</div>\n'
+        h += '</details>\n'
 
     h += '<a class="btn" href="../">これから抽選がある株を見る</a>\n'
     others = [o for o in items if o['code'] != code and status(o) != '上場済み'][:3]
     others += [o for o in items if o['code'] != code and status(o) == '上場済み'][:6 - len(others)]
     if others:
-        h += '<div class="sec"><h2>ほかの株のIPO</h2><div class="list">'
+        h += '<details><summary>ほかの株のIPO</summary><div class="list">'
         for o in others:
             h += f'<a href="{o["code"]}.html"><span>{q(o["name"])}</span>{right(o)}</a>'
-        h += '</div></div>\n'
+        h += '</div></details>\n'
     h += FOOT
     return h
 
@@ -402,10 +453,10 @@ def right(o):
         return f'<span class="r {c}">{sign_man(d)}</span>'
     st = status(o)
     if st == '抽選申込中':
-        return f'<span class="r" style="color:var(--b);font-weight:800">申し込める（{md(o["bb2"])}まで）</span>'
+        return f'<span class="r bv">申し込める（{sd(o["bb2"])}まで）</span>'
     if st == '申込前':
-        return f'<span class="r">申し込み {md(o["bb1"])}から</span>'
-    return f'<span class="r">{md(o["list"])}上場</span>'
+        return f'<span class="r">申し込み {sd(o["bb1"])}から</span>'
+    return f'<span class="r">{sd(o["list"])}上場</span>'
 
 
 def index_page():
@@ -427,11 +478,11 @@ def index_page():
     plus = [i for i in wins if i['diff'] > 0.5]
     h = head(title, desc, url, ld)
     h += '<div class="crumb"><a href="../">KABU DROP</a> › IPO日程一覧</div>\n'
+    h += f'<h1>IPO日程一覧</h1><div class="meta">{ytxt}に上場する株・上場した株</div>\n'
     if wins:
         best = max(wins, key=lambda i: i['diff'])
-        h += (f'<div class="hero"><div class="k">{ytxt}に上場した株</div><h1>IPO日程一覧</h1>'
-              f'<div class="k">上場した日に値段が上がった株</div><div class="big">{len(plus)}社 / {len(wins)}社</div>'
-              f'<div class="s">いちばん増えたのは{q(best["name"])}の{sign_man(best["diff"])}</div></div>\n')
+        h += ('<div class="g">' + tile('上場した日に値段が上がった株は？', f'{len(plus)}社 / {len(wins)}社',
+                                        f'いちばん増えたのは{q(best["name"])}の{sign_man(best["diff"])}（当たった人が上場した日に売った場合）', 'big g1') + '</div>\n')
     if up:
         h += '<div class="sec"><h2>これから上場する株</h2><div class="list">'
         for i in up:
