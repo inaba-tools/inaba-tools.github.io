@@ -85,6 +85,11 @@ for x in load('ipo.json', []):
     if isinstance(x, dict) and code_ok(x.get('code')):
         hist[x['code']] = x
 first = load('ipo_first.json', {})
+try:
+    with open(os.path.join(ROOT, 'kabu-drop', 'data', 'brokers.json'), encoding='utf-8') as _f:
+        BROKERS = [b for b in json.load(_f).get('items', []) if b.get('aff') and b.get('rec')]
+except Exception:
+    BROKERS = []
 
 items = []
 for code, x in hist.items():
@@ -184,6 +189,15 @@ details[open] summary:after{content:"－"}
 .qa b{display:block;font-size:13px}
 .qa span{font-size:13px;color:var(--sub)}
 .sub{display:block;text-align:center;font-size:13px;color:var(--mute);text-decoration:underline;margin:10px 12px 0}
+.pr{margin:8px 12px 0;background:var(--card);border-radius:16px;padding:11px 12px}
+.pr .q{font-size:11.5px;color:var(--mute);display:flex;justify-content:space-between}
+.pr .q i{font-style:normal;font-size:10px;border:1px solid var(--faint);border-radius:4px;padding:0 4px;color:var(--mute)}
+.pr a{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.pr a:first-of-type{border-top:0}
+.pr a b{display:block;font-size:14px}
+.pr a span{display:block;font-size:12px;color:var(--mute);line-height:1.4;margin-top:1px}
+.pr a em{margin-left:auto;font-style:normal;font-size:12px;font-weight:800;color:var(--b);white-space:nowrap}
+.pr .nt{font-size:10.5px;color:var(--faint);margin-top:4px}
 .btn{display:block;margin:10px 12px 0;background:var(--ink);color:var(--bg);text-align:center;font-weight:800;font-size:15px;border-radius:14px;padding:13px}
 .list{padding-bottom:4px}
 .list a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
@@ -373,6 +387,19 @@ def biz_text(s):
     return s
 
 
+def pr_box(i):
+    # 抽選に申し込むための証券口座（紹介リンク。どの株を扱うかは各社で確認）
+    if not BROKERS:
+        return ''
+    head = '次のIPOの抽選に申し込むなら' if listed(i) else 'IPOの抽選には証券口座が要る'
+    h = f'<div class="pr"><div class="q">{head}<i>PR</i></div>'
+    for b in BROKERS:
+        h += (f'<a href="{e(b["aff"])}" target="_blank" rel="nofollow noopener sponsored">'
+              f'<div><b>{e(b["name"])}</b><span>{e(b.get("feat", ""))}</span></div><em>口座を作る ›</em></a>')
+    h += '<div class="nt">口座を作るのはタダ。<br>この株をどの証券会社が扱うかは、各社の画面で確かめてください。</div></div>\n'
+    return h
+
+
 def stock_page(i):
     code, name = i['code'], i['name']
     sn = short(name)
@@ -431,6 +458,7 @@ def stock_page(i):
             h += f'<a class="lk" href="{e(i["site"])}" rel="nofollow noopener" target="_blank">会社のサイトを見る</a>'
         h += '</div>\n'
 
+    h += pr_box(i)
     if faq:
         h += '<details><summary>よくある質問</summary>'
         for qq, aa in faq:
