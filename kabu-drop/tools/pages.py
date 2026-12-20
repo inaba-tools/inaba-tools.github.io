@@ -256,7 +256,7 @@ FOOT = """<footer>
 投資は自己判断でお願いします。<br>
 <a href="../privacy.html">プライバシーポリシー</a>
 </footer>
-</div></body></html>
+</div><script src="/kabu-drop/kd.js" defer></script></body></html>
 """
 
 
@@ -612,7 +612,7 @@ def sitemap():
     for i in items:
         last = modified(i)
         urls.append((f'{BASE}ipo/{i["code"]}.html', last, 'daily' if status(i) != '上場済み' else 'monthly', '0.7'))
-    urls.append((BASE + 'privacy.html', datetime.date(2026, 12, 17), 'yearly', '0.3'))
+    urls.append((BASE + 'privacy.html', datetime.date(2026, 12, 21), 'yearly', '0.3'))
     s = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     for u, d, c, p in urls:
         s += f'  <url><loc>{u}</loc><lastmod>{d.isoformat()}</lastmod><changefreq>{c}</changefreq><priority>{p}</priority></url>\n'
