@@ -1,0 +1,43 @@
+name: kabudrop reels
+# 毎日18時40分ごろ（日本時間）：KABU DROPの記録から「使ってよい数字」（facts.json）を作り直し、
+# 明日・明後日のリール（1日3本）を作る。Apps Script（カブドロGemini補充.gs）が20時台に読んで、Instagramに下書きで入れる。
+# 作るのは kabu-drop/tools/reel/reelgen.py。数字は kdstats.py の1か所だけ。曲と効果音は CC0（alvana-audio）。
+on:
+  schedule:
+    - cron: '40 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kabudrop-reels
+  cancel-in-progress: false
+jobs:
+  reels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: 文字と道具を入れる
+        run: |
+          for i in 1 2 3; do sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk fonts-noto-cjk-extra libcairo2 ffmpeg && break; sleep 20; done
+          for i in 1 2 3; do pip install -q cairocffi==1.7.1 pillow && break; sleep 20; done
+      - name: 使ってよい数字を作り直す
+        run: python3 kabu-drop/tools/kdstats.py
+      - name: リールを作る
+        run: python3 kabu-drop/tools/reel/reelgen.py
+      - name: 古いリール（15日より前）を消す
+        run: |
+          lim=$(TZ=Asia/Tokyo date -d '15 days ago' +%Y%m%d)
+          for f in kabu-drop/reel/auto/*.mp4; do
+            [ -e "$f" ] || continue
+            d=$(basename "$f" | cut -c1-8)
+            [ "$d" \< "$lim" ] && git rm -q "$f" || true
+          done
+      - name: 保存
+        run: |
+          git config user.name "kabu-drop-bot"
+          git config user.email "noreply@anthropic.com"
+          git add -A kabu-drop/reel/auto kabu-drop/gen/reels kabu-drop/gen/facts.json
+          git diff --cached --quiet && exit 0
+          git commit -m "kabu-drop: 明日・明後日のリールと使ってよい数字"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 8; done

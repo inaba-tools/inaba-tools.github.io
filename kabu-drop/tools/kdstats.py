@@ -109,6 +109,71 @@ def stats():
     return {'ipo': ipo_s, 'bunbai': bun_s, 'upcoming': _upcoming()}
 
 
+def _what(t):
+    """事業の説明を短く（「〇〇の会社」の〇〇）。うまく切れない時は空"""
+    import re
+    t = re.sub(r'\s+', '', str(t or ''))
+    m = re.search(r'^[^。]{0,24}?(運営|販売|開発|製造|提供|支援|運用|仲介)(?!業)', t)
+    if not m or re.search(r'以下|持株|統括', m.group(0)):
+        return ''
+    return m.group(0)
+
+
+def judge_word(h, y):
+    """KABU DROPの判断（index.html の recMode と同じ）を、会社名を出さない言葉で"""
+    y = y or {}
+    base = _num(h.get('data10')) or y.get('sotei')
+    p = y.get('last') or y.get('bb') or y.get('reader')
+    if not p or not base:
+        return 'wait', '予想待ち'
+    if pick(h, y):
+        return 'all', '申し込む（上がる予想）'
+    return 'skip', '見送り寄り（上がりにくい予想）'
+
+
+def events(today=None, back=3, ahead=10):
+    """これからの予定と、最近の結果（投稿の「予定」「速報」の材料）。idは投稿の重複よけに使う"""
+    from datetime import date, timedelta
+    t = today or datetime.now(JST).date()
+    d0, d1 = (t - timedelta(days=back)).strftime('%Y/%m/%d'), (t + timedelta(days=ahead)).strftime('%Y/%m/%d')
+    ts = t.strftime('%Y/%m/%d')
+    ipo = _load('ipo.json'); ipo = ipo if isinstance(ipo, list) else list(ipo.values())
+    yoso, first = _load('yoso.json'), _load('ipo_first.json')
+    bun = _load('bunbai.json')
+    plan, done = [], []
+    for h in ipo:
+        c = h.get('code'); ls = str(h.get('data18') or ''); be = str(h.get('data6') or ''); bs = str(h.get('data4') or '')
+        unit = _num(h.get('data8')) or 100
+        price = _num(h.get('data10'))
+        hi = _num(str(h.get('data3') or '').split('～')[-1].replace('円', ''))
+        cost = round((price or hi) * unit) if (price or hi) else 0
+        jk, jw = judge_word(h, yoso.get(c))
+        what = _what(h.get('data22'))
+        if ts <= ls <= d1 or (bs <= ts <= be):
+            plan.append({'id': 'ipo:' + c, 'kind': 'IPO', 'apply': f"{bs}〜{be}", 'draw': h.get('data15'), 'list': ls,
+                         'cost': cost, 'fixed': bool(price), 'judge': jk, 'judge_w': jw, 'what': what, 'rank': (yoso.get(c) or {}).get('rank') or ''})
+        if d0 <= ls < ts and c in first and price:
+            op = float(first[c]['open'])
+            done.append({'id': 'ipo:' + c, 'kind': 'IPO', 'date': ls, 'cost': round(price * unit), 'sold': round(op * unit),
+                         'gain': round((op - price) * unit), 'judge': jk, 'judge_w': jw, 'what': what})
+    for r in (bun.get('items') or []) + (bun.get('past') or []):
+        d = str(r.get('date') or '').replace('-', '/'); u = float(r.get('unit') or 100)
+        if not r.get('price'):
+            continue
+        rid = 'bun:' + str(r.get('code') or r.get('name')) + ':' + d
+        if ts <= d <= d1 and not r.get('open'):
+            if not any(x['id'] == rid for x in plan):
+                plan.append({'id': rid, 'kind': '分売', 'date': d, 'cost': round(float(r['price']) * u), 'disc': r.get('disc'),
+                             'mkt': r.get('mkt', '')})
+        if d0 <= d < ts and r.get('open'):
+            if not any(x['id'] == rid for x in done):
+                done.append({'id': rid, 'kind': '分売', 'date': d, 'cost': round(float(r['price']) * u),
+                             'sold': round(float(r['open']) * u), 'gain': round((float(r['open']) - float(r['price'])) * u)})
+    plan.sort(key=lambda x: x.get('list') or x.get('date') or '')
+    done.sort(key=lambda x: x['date'])
+    return {'today': ts, 'plan': plan, 'done': done}
+
+
 def _upcoming():
     today = datetime.now(JST).strftime('%Y/%m/%d')
     try:
@@ -185,6 +250,21 @@ def facts(s=None):
     U = s['upcoming']
     add(f"【これから】{U['today']}の時点で、抽選の申し込みがまだ締め切られていないIPOは{U['open']}社、これから上場するIPOは{U['next']}社",
         [U['open'], U['next']])
+    E = events()
+    s['events'] = E
+    for e in E['plan']:
+        if e['kind'] == 'IPO':
+            add(f"【予定・IPO】{(e['what'] + 'の会社') if e['what'] else '上場する会社'}：申し込み{e['apply']}、抽選{e['draw']}、上場{e['list']}。"
+                f"100株で{'' if e['fixed'] else '最大'}{yen(e['cost'], False)}（{man(e['cost'])}）。KABU DROPの判断：{e['judge_w']}（id {e['id']}）",
+                [e['cost']])
+        else:
+            add(f"【予定・分売】{e['date']}に分売（{e['mkt']}の会社）：前の日の終わり値より約{e['disc']}%安く、100株で{yen(e['cost'], False)}（{man(e['cost'])}）（id {e['id']}）",
+                [e['cost'], e['disc'] or 0])
+    for e in E['done']:
+        j = f"。KABU DROPの判断は「{e['judge_w']}」だった" if e['kind'] == 'IPO' else ''
+        add(f"【速報・{e['kind']}の結果】{e['date']}の{e['kind']}（{(e.get('what') + 'の会社') if e.get('what') else '100株'}）：{yen(e['cost'], False)}（{man(e['cost'])}）が"
+            f"その日の最初の値段で{yen(e['sold'], False)}（{man(e['sold'])}）。{yen(e['gain'])}{j}（id {e['id']}）",
+            [e['cost'], e['sold'], e['gain']])
     add('【決まった数字】証券口座を作るのは0円。そのIPOを扱っている証券会社の口座の数だけ申し込める', [0])
     add('【決まった数字】普通の口座（特定口座の源泉徴収あり）では、株の利益に約2割（20.315%）の税金。2万円のプラスなら約4,000円', [20.315, 20000, 4000, 2])
     add('【本人の体験】IPOの抽選は10社以上の証券口座で申し込んでいる（外れる方がずっと多い）', [10])
@@ -192,7 +272,7 @@ def facts(s=None):
     for v in nums:
         if v not in seen:
             seen.append(v)
-    return {'today': U['today'], 'lines': lines, 'nums': seen,
+    return {'today': U['today'], 'lines': lines, 'nums': seen, 'events': s.get('events'),
             'summary': {'ipo_period': I['period'], 'sel': sel, 'non': non, 'bunbai_period': B['period'], 'bunbai_n': B['n'],
                         'bunbai_sum': B['sum'], 'bunbai_avg': B['avg']}}
 
