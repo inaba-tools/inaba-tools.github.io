@@ -157,15 +157,16 @@ def facts(s=None):
         if not r['pick']:
             continue
         add(f"【IPOの実例・選んだ株】{_day(r['date'])}に上場した1社：100株を{yen(r['cost'], False)}（{man(r['cost'])}）で買えて、"
-            f"上場した日の初値で売ると{yen(r['sold'], False)}（{man(r['sold'])}）。{yen(r['gain'])}",
-            [r['cost'], r['sold'], r['gain']])
+            f"上場した日の初値で売ると{yen(r['sold'], False)}（{man(r['sold'])}）。{yen(r['gain'])}。"
+            f"同じ{man(r['cost'])}を大手銀行の普通預金（年0.5%、税引前）に1年置くと{yen(r['cost'] * 0.005)}",
+            [r['cost'], r['sold'], r['gain'], r['cost'] * 0.005])
     worst = min((r for r in I['rows'] if r['pick']), key=lambda r: r['gain'], default=None)
     if worst and worst['gain'] < 0:
         add(f"【IPOの実例・選んだのに下がった株】{_day(worst['date'])}に上場した1社は{yen(worst['gain'])}（上場した日に下がることもある）", [worst['gain']])
     add('【IPOの決まり】抽選に外れたら、申し込んだお金はそのまま戻る（減らない）。当たった人だけが公開価格で買う。多くは100株が1単元', [100])
     if B['n']:
         add(f"【分売の結果】{B['period']}にKABU DROPで記録した分売（すでに上場している株を、前の日より少し安く買える日）は{B['n']}回。"
-            f"100株ずつ買えて、その日の最初の値段で売った場合：得{B['win']}回（{yen(B['win_sum'])}）、損{B['lose']}回（{yen(B['lose_sum'])}）、"
+            f"100株ずつ買えて（申し込んでも買えない日もある）、その日の最初の値段で売った場合：得{B['win']}回（{yen(B['win_sum'])}）、損{B['lose']}回（{yen(B['lose_sum'])}）、"
             f"同じ{B['same']}回、全部続けると合計{yen(B['sum'])}。1回の平均{yen(B['avg'])}（約{yen(round(B['avg'] / 100) * 100)}）。"
             f"1回に使うお金は平均約{round(B['avg_cost'] / 10000)}万円。いちばん大きい損は1回{yen(B['max_loss'])}",
             [B['n'], B['win'], B['win_sum'], B['lose'], B['lose_sum'], B['same'], B['sum'], B['avg'], B['avg_cost'],
@@ -173,8 +174,9 @@ def facts(s=None):
         best = sorted(B['rows'], key=lambda r: -r['gain'])[:4]
         for r in best:
             add(f"【分売の実例】{_day(r['date'])}の分売：100株を{yen(r['cost'], False)}（{man(r['cost'])}）で買えて、"
-                f"その日の最初の値段で売ると{yen(r['sold'], False)}（{man(r['sold'])}）。{yen(r['gain'])}",
-                [r['cost'], r['sold'], r['gain']])
+                f"その日の最初の値段で売ると{yen(r['sold'], False)}（{man(r['sold'])}）。{yen(r['gain'])}。"
+                f"同じ{man(r['cost'])}を大手銀行の普通預金（年0.5%、税引前）に1年置くと{yen(r['cost'] * 0.005)}",
+                [r['cost'], r['sold'], r['gain'], r['cost'] * 0.005])
     # 銀行と比べる（同じお金を1年。大手銀行の普通預金 年0.5%、税引前）
     c = I['rows'] and max((r for r in I['rows'] if r['pick']), key=lambda r: r['gain'])
     if c:
