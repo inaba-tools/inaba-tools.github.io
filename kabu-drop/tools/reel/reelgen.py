@@ -394,8 +394,9 @@ def plan_day(D, today, S, E, used, man_old, allow_sokuho):
 
 
 def main():
-    from reelkit import render
     import reelkit
+    reelkit.FPS = 30   # リポジトリが大きくなりすぎないように（30fpsでも動きは十分なめらか）
+    from reelkit import render
     now = datetime.now(kdstats.JST)
     today = now.date()
     S = kdstats.stats()

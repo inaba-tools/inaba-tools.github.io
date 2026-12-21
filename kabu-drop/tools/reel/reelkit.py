@@ -253,7 +253,7 @@ def render(key, static, frame, music, marks_end, snaps=None, out="/home/user/ree
         return
     vid = f"{out}/{key}.v.mp4"
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}",
-                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "25",
+                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "27",
                            "-pix_fmt", "yuv420p", "-an", vid], stdin=subprocess.PIPE)
     for i in range(int(DUR * FPS)):
         fr = frame(base, i / FPS); fr.flush(); ff.stdin.write(bytes(fr.get_data()))
