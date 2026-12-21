@@ -1,0 +1,31 @@
+name: kabudrop facts
+# KABU DROPの記録から「投稿に使ってよい数字」（kabu-drop/gen/facts.json）を作る。
+# 数え方は kabu-drop/tools/kdstats.py の1か所だけ。Apps Script（カブドロGemini補充.gs）とリールがここを使う。
+# 毎日3時半（日本時間）に作り直す。土曜4時台の自動補充の前に必ず新しくなる。
+on:
+  schedule:
+    - cron: '30 18 * * *'
+  push:
+    branches: [main]
+    paths: ['kabu-drop/tools/kdstats.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kabudrop-facts
+  cancel-in-progress: false
+jobs:
+  facts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 kabu-drop/tools/kdstats.py -v
+      - name: 保存
+        run: |
+          git config user.name "kabu-drop-bot"
+          git config user.email "noreply@anthropic.com"
+          git add kabu-drop/gen/facts.json
+          git diff --cached --quiet && exit 0
+          git commit -m "kabu-drop: 投稿に使ってよい数字を更新"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 8; done
