@@ -1,0 +1,47 @@
+name: kabudrop gen
+# Apps Script（カブドロGemini補充.gs）が kabu-drop/gen/drafts/ に置いた下書きから、カルーセル画像を作って公開する。
+# 作った下書きには kabu-drop/gen/reports/<名前>.txt ができる（無いものだけ作る）。画像の確認と失敗の知らせは Apps Script 側。
+on:
+  push:
+    branches: [main]
+    paths: ['kabu-drop/gen/drafts/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kabudrop-gen
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 作る下書きを探す
+        id: todo
+        run: |
+          list=""
+          for f in kabu-drop/gen/drafts/*.json; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .json)
+            [ -e "kabu-drop/gen/reports/$n.txt" ] || list="$list $f"
+          done
+          echo "files=$list" >> "$GITHUB_OUTPUT"
+          echo "作るもの:$list"
+      - name: 文字と道具を入れる
+        if: steps.todo.outputs.files != ''
+        run: |
+          for i in 1 2 3; do sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk fonts-noto-cjk-extra libcairo2 && break; sleep 20; done
+          for i in 1 2 3; do pip install -q cairocffi==1.7.1 pillow && break; sleep 20; done
+      - name: 画像を作る
+        if: steps.todo.outputs.files != ''
+        run: python3 kabu-drop/tools/carousel/render_gen.py ${{ steps.todo.outputs.files }}
+      - name: 保存
+        if: steps.todo.outputs.files != ''
+        run: |
+          git config user.name "kabu-drop-bot"
+          git config user.email "noreply@anthropic.com"
+          git add kabu-drop/ig kabu-drop/gen/sheets kabu-drop/gen/reports
+          git diff --cached --quiet && exit 0
+          git commit -m "kabu-drop: 自動補充のカルーセル画像"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 8; done
