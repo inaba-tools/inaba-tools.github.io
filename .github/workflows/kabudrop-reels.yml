@@ -1,6 +1,6 @@
 name: kabudrop reels
 # 毎日18時40分ごろ（日本時間）：KABU DROPの記録から「使ってよい数字」（facts.json）を作り直し、
-# 明日・明後日のリール（1日3本）を作る。Apps Script（カブドロGemini補充.gs）が20時台に読んで、Instagramに下書きで入れる。
+# 明日・明後日のリール（1日4本：8・12・17・21時台）を作る。Apps Script（カブドロGemini補充.gs）が20時台に読んで、Instagramに下書きで入れる。
 # 作るのは kabu-drop/tools/reel/reelgen.py。数字は kdstats.py の1か所だけ。曲と効果音は CC0（alvana-audio）。
 on:
   schedule:

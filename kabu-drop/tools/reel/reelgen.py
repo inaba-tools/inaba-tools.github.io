@@ -357,7 +357,7 @@ def make(kind, ev=None, rows=None, S=None, D=None):
 
 
 def plan_day(D, today, S, E, used, man_old, allow_sokuho):
-    """日付Dの3本を決める。man_old：その日にもう作った分"""
+    """日付Dの4本（8・12・17・21時台）を決める。man_old：その日にもう作った分"""
     have = {m['hour'] for m in man_old}
     out = []
     hist = [e for e in history(S, used, today) if e['id'] not in {m.get('ev') for m in man_old}]
@@ -379,6 +379,11 @@ def plan_day(D, today, S, E, used, man_old, allow_sokuho):
             e = take(bun_h) or take(ipo_h)
             if e:
                 out.append({'hour': 12, 'kind': 'history', 'ev': e})
+    if 17 not in have:
+        # 17時台もリール（2026-12-22：フォロワー0の今はカルーセルが見られないので、17時台のカルーセルをリールに変えた）
+        e = take(bun_h if D.day % 2 else ipo_h) or take(bun_h) or take(ipo_h)
+        if e:
+            out.append({'hour': 17, 'kind': 'history', 'ev': e})
     if 21 not in have:
         ds = D.strftime('%Y/%m/%d')
         up = [e for e in E['plan'] if (e.get('list') or e.get('date')) >= ds or (e['kind'] == 'IPO' and e['apply'].split('〜')[1] >= ds)]
