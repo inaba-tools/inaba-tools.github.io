@@ -258,6 +258,17 @@ def render(key, static, frame, music, marks_end, snaps=None, out="/home/user/ree
     for i in range(int(DUR * FPS)):
         fr = frame(base, i / FPS); fr.flush(); ff.stdin.write(bytes(fr.get_data()))
     ff.stdin.close(); ff.wait()
+    wav = f"{out}/{key}.wav"
+    if isinstance(music, dict):
+        # 新しい型：曲と効果音を型ごとに変える {'mus','st','sfx':[(ファイル,秒,音量)]}
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", str(music.get("st", 0)), "-t", "8.0", "-i", f"{ALV}/{music['mus']}"]
+        fc, labs = "[0:a]volume=0.7,afade=t=in:d=0.02,afade=t=out:st=7.9:d=0.1[m];", ["[m]"]
+        for i, (f, at, vol) in enumerate(music["sfx"]):
+            d = max(0, int(at * 1000)); cmd += ["-i", f"{ALV}/{f}"]
+            fc += f"[{i + 1}:a]volume={vol},adelay={d}|{d}[s{i}];"; labs.append(f"[s{i}]")
+        fc += "".join(labs) + f"amix=inputs={len(labs)}:normalize=0:duration=first,alimiter=limit=0.89,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
+        subprocess.run(cmd + ["-filter_complex", fc, "-map", "[a]", "-ar", "48000", "-ac", "2", wav], check=True)
+        return mux(vid, wav, f"{out}/{key}.mp4")
     mus, st, ticks = music
     fc = "[0:a]volume=0.7,afade=t=in:d=0.02,afade=t=out:st=7.97:d=0.03[m];"
     n = len(ticks)
@@ -268,12 +279,13 @@ def render(key, static, frame, music, marks_end, snaps=None, out="/home/user/ree
     rd = int((marks_end - 0.25) * 1000)
     fc += f"[2:a]volume=1.0,adelay={rd}|{rd}[r];"; labs.append("[r]")
     fc += "".join(labs) + f"amix=inputs={len(labs)}:normalize=0:duration=first,alimiter=limit=0.89,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
-    wav = f"{out}/{key}.wav"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(st), "-t", "8.0", "-i", f"{ALV}/{mus}",
                     "-i", f"{ALV}/sfx/money/handle-coins-2.wav", "-i", f"{ALV}/sfx/money/cash-register.wav",
                     "-filter_complex", fc, "-map", "[a]", "-ar", "48000", "-ac", "2", wav], check=True)
+    mux(vid, wav, f"{out}/{key}.mp4")
+
+
+def mux(vid, wav, dst):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", vid, "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-                    "-shortest", "-movflags", "+faststart", f"{out}/{key}.mp4"], check=True)
+                    "-shortest", "-movflags", "+faststart", dst], check=True)
     os.remove(vid); os.remove(wav)
-
-

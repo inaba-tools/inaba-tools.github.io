@@ -1,8 +1,9 @@
 """カブドロ リールを毎日自動で作る（GitHub Actions の kabudrop-reels が動かす）。
 数字は kdstats.py（KABU DROPの記録）だけ。Geminiは使わない（文も型から作る）。
-1日3本：8時台＝過去の実例（日曜は分売の積み上げ）、12時台＝速報（前の日の結果。無ければ実例）、21時台＝予定（無ければ実例）。
+2026-12-24に作り直し：同じ型の連投で再生が落ちたため、1日1〜2本にして型を回す（決まりは plan_day の説明）。
+  21時台＝毎日1本。12時台＝前の日に結果が出た日と、偶数の日だけ。
 作るのは明日と明後日の分。明後日の12時台は次の日に結果を見てから作る。
-出力：kabu-drop/reel/auto/<日付>_<時>.mp4、kabu-drop/gen/reels/<日付>.json（Apps Script が読んでInstagramに下書きで入れる）
+出力：kabu-drop/reel/auto/<日付>_<時>.mp4、kabu-drop/gen/reels/<日付>.json（Apps Script が読んでInstagramに入れる）
 """
 import json
 import math
@@ -15,6 +16,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 from reelkit import *  # noqa
 import kdstats
+import reeltypes as RT
 
 ROOT = kdstats.ROOT
 OUTV = os.path.join(ROOT, 'kabu-drop', 'reel', 'auto')
@@ -59,7 +61,8 @@ def ticket2(c, x, y, w, h, t_stamp, t, top, sub, stamp):
 
 
 # ------------------------------------------------------------ 型1：銀行と比べる（v7の銀行版を、どの実例でも使えるように）
-SPLIT0, SPLIT1, IN0, IN1, STAMP, OUT0, OUT1 = 0.45, 1.0, 1.05, 1.45, 1.65, 1.9, 2.7
+HOOK = 0.9   # 最初のこの秒数は、結果の金額だけを大きく出す
+SPLIT0, SPLIT1, IN0, IN1, STAMP, OUT0, OUT1 = 0.35, 0.9, 1.0, 1.6, 2.2, 2.5, 5.2
 LX, RX = 280, 800
 
 
@@ -79,7 +82,18 @@ def compare(ev, heads, notes_lines, cta_a):
 
     def frame(base, t):
         s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s)
-        c.set_source_surface(base, 0, 0); c.paint()
+        c.set_source_surface(base, 0, 0); c.paint(); c.translate(0, 110)
+        if t < HOOK:
+            k = 1 - 0.10 * math.exp(-t * 9)
+            burst(c, W / 2, 620, t + 0.2, 0); coins(c, W / 2, 640, t, 0.05)
+            c.save(); c.translate(W / 2, 560); c.scale(k, k)
+            text(c, yen(gain), 0, 0, 170, RED, "black", align="center", outline=WHITE, ow=20); c.restore()
+            ctext(c, heads[1], W / 2, 300, 58, YEL, "black", align="center", maxw=960)
+            ctext(c, heads[2], W / 2, 380, 58, YEL, "black", align="center", maxw=960)
+            ctext(c, f"銀行に1年なら {yen(bank1)}", W / 2, 760, 64, WHITE, "black", align="center")
+            kabu(c, W / 2, 930, 80, "happy")
+            return s
+        t -= HOOK
         ctext(c, heads[0], W / 2, 130, 72, WHITE, "black", align="center", maxw=1000)
         if t > IN0 - 0.05:
             a = min(1, (t - IN0 + 0.05) / 0.25)
@@ -119,7 +133,7 @@ def compare(ev, heads, notes_lines, cta_a):
             grow = 1 + (sold / cost - 1) * ease((t - OUT0 - 0.2) / 0.8)
             notes_bundle(c, RX, 915, 200 * p * max(0.6, grow), None, tint=1.0 if up else 0.85)
             if up:
-                coins(c, RX, 860, t, OUT0 + 0.1)
+                coins(c, RX, 860, t, OUT0 + 0.1); coins(c, RX, 860, t, OUT1)
             lv = count(t, OUT0, OUT1, cost, cost + bank1)
             text(c, f"1年後 {int(lv):,}円", LX, 1052, 38, WHITE, "black", align="center", outline=(0.05, 0.06, 0.15), ow=9)
             text(c, f"+{int(lv - cost):,}円", LX, 800, 64, (0.80, 0.83, 0.90), "black", align="center", outline=(0.05, 0.06, 0.15), ow=8)
@@ -140,11 +154,11 @@ def compare(ev, heads, notes_lines, cta_a):
             cta(c, t, 1300, cta_a, "で無料")
         return s
 
-    return static, frame, ("music/funk/make-money.mp3", 8.7, [0.5, 1.2]), OUT1 + 0.25, 2.6
+    return static, frame, {'mus': 'music/funk/make-money.mp3', 'st': 8.7, 'sfx': [(RT.COIN, 0.05, 1.3), (RT.COIN, HOOK + SPLIT0, 1.2), (RT.STAMP_S, HOOK + STAMP, 1.0), (RT.REG, HOOK + OUT1, 1.0)]}, 0, 0.5
 
 
 # ------------------------------------------------------------ 型2：分売の積み上げ（v7の分売版を、記録が増えても使えるように）
-CH0, CH1 = 0.35, 4.2
+CH0, CH1 = 0.9, 6.2
 GX0, GX1, GY0, GY1 = 150, 980, 990, 640
 
 
@@ -172,17 +186,20 @@ def stack(rows, year):
 
     def frame(base, t):
         s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s)
-        c.set_source_surface(base, 0, 0); c.paint()
+        c.set_source_surface(base, 0, 0); c.paint(); c.translate(0, 110)
         ctext(c, f"株の「分売」は1回 平均{yen(round(avg / 100) * 100)}くらい", W / 2, 140, 52, WHITE, "black", align="center", maxw=1000)
         ctext(c, f"でも{year}年{n}回続けたら", W / 2, 260, 80, YEL, "black", align="center", maxw=1000)
         k = int(min(n, max(0, (t - CH0) / (CH1 - CH0) * n + 0.0001)))
         cur = pts[k - 1][1] if k else 0
+        hook = t < 0.8   # 最初に結果の合計を見せてから、0円に戻って積み上げる
+        if hook:
+            cur = tot
         done = t >= CH1
         pop = 1 + 0.2 * math.exp(-max(0, t - CH1) * 6) if done else 1
         c.save(); c.translate(W / 2, 430); c.scale(pop, pop)
-        text(c, f"{'+' if cur >= 0 else '−'}{abs(cur):,}円", 0, 0, 150, RED if done else WHITE, "black", align="center", outline=WHITE if done else None, ow=12)
+        text(c, f"{'+' if cur >= 0 else '−'}{abs(cur):,}円", 0, 0, 150, RED if done or hook else WHITE, "black", align="center", outline=WHITE if done or hook else None, ow=12)
         c.restore()
-        ctext(c, f"{year}年の分売 {k}回分（100株ずつ買えた場合）", W / 2, 510, 30, (0.95, 0.88, 0.75), "bold", align="center")
+        ctext(c, f"{year}年の分売 {n if hook else k}回分（100株ずつ買えた場合）", W / 2, 510, 30, (0.95, 0.88, 0.75), "bold", align="center")
         rrect(c, TX0, 545, TX1 - TX0, 500, 26); c.set_source_rgba(1, 1, 1, 0.95); c.fill()
         c.set_source_rgba(*LINE, 0.12); c.set_line_width(2)
         for v in range(0, ymax + 1, ymax // 2):
@@ -204,7 +221,7 @@ def stack(rows, year):
             ctext(c, f"{'+' if g >= 0 else '−'}{abs(g):,}円", 230, 602, 40, GRN if g > 0 else RED if g < 0 else SUBC, "black")
         tipx = gx(pts[k - 1][0]) if k else gx(0)
         hop = abs(math.sin(t * 9)) * 10
-        kabu(c, min(tipx + 10, 990), gy(cur) - 52 - hop, 36, "happy" if done else "smile")
+        kabu(c, min(tipx + 10, 990), gy(0 if hook else cur) - 52 - hop, 36, "happy" if done else "smile")
         rrect(c, TX0, 1070, TX1 - TX0, 120, 20); c.set_source_rgba(1, 1, 1, 0.94); c.fill()
         ctext(c, f"{n}回中{w}回が得。損した回も{l}回（一番大きい損 {yen(worst)}）", W / 2, 1118, 31, INK, "black", align="center", maxw=940)
         ctext(c, f"1回に使うお金は平均 約{round(avg_cost / 10000)}万円（その日のうちに売れる）", W / 2, 1166, 29, SUBC, "bold", align="center", maxw=940)
@@ -216,7 +233,7 @@ def stack(rows, year):
 
     ticks = [round(CH0 + (CH1 - CH0) * i / 8, 2) for i in range(8)]
     info = {'n': n, 'w': w, 'l': l, 'tot': tot, 'avg': avg, 'worst': worst, 'avg_cost': avg_cost}
-    return static, frame, ("music/upbeat/happy-dance.mp3", 8.481, ticks), CH1 + 0.25, 4.6, info
+    return static, frame, ("music/upbeat/happy-dance.mp3", 8.481, ticks), CH1 + 0.25, 0.4, info
 
 
 # ------------------------------------------------------------ 型3：これからの予定（新しい型）
@@ -230,7 +247,7 @@ def plan(rows):
 
     def frame(base, t):
         s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s)
-        c.set_source_surface(base, 0, 0); c.paint()
+        c.set_source_surface(base, 0, 0); c.paint(); c.translate(0, 110)
         ctext(c, "これからの予定", W / 2, 140, 56, WHITE, "black", align="center")
         ctext(c, "株の抽選と分売", W / 2, 250, 92, YEL, "black", align="center")
         ctext(c, "100株でいくら？　KABU DROPの判断は？", W / 2, 330, 34, (0.85, 0.95, 0.90), "bold", align="center")
@@ -297,16 +314,74 @@ def caption_compare(ev, mode):
     body = f"同じ{man(ev['cost'])}を銀行の普通預金（年0.5%、税引前）に1年置くと{yen(b)}。\n\n{k}は、申し込んで外れたら、お金はそのまま戻ります。"
     if ev['kind'] == 'IPO' and ev.get('judge_w'):
         body += f"\nKABU DROPの判断は「{ev['judge_w']}」でした。"
-    tail = ("\n\n上がりそうかと日程は、KABU DROP（無料）で見られます。プロフィールのリンクからどうぞ（PRを含みます）。\n"
+    tail = ("\n\n上がりそうかと日程は、KABU DROP（無料）で見られます。プロフィールのリンクからどうぞ。\n"
             "分からないことはコメントで聞いてください。返信します。\n\n"
             "※KABU DROPの記録。100株買えて、その日の最初の値段で売った場合（手数料・税金は除く）。抽選なので当たるとは限りません。"
             "下がることもあります。特定の銘柄を勧めるものではありません。\n\n" + TAGS)
     return head + '\n' + body + tail
 
 
-def make(kind, ev=None, rows=None, S=None, D=None):
+TAIL = ("\n\n上がりそうかと日程は、KABU DROP（無料）で見られます。プロフィールのリンクからどうぞ。\n"
+        "分からないことはコメントで聞いてください。返信します。\n\n"
+        "※KABU DROPの記録。100株買えて、その日の最初の値段で売った場合（手数料・税金は除く）。抽選なので当たるとは限りません。"
+        "下がることもあります。特定の銘柄を勧めるものではありません。\n\n" + TAGS)
+FOOT = ("※KABU DROPの記録。100株・最初の値段で売った場合。手数料・税金は除く。", "買えるとは限りません。下がることもあります。特定の銘柄を勧めるものではありません。")
+CLIPS = {'flash': ['bouncing.mp3', 'pixel-party.mp3', 'make-funk.mp3'], 'drop': ['drama.mp3', 'game-over-1.mp3'], 'picks': ['back-in-the-80s.mp3'], 'kuji': ['coins.mp3']}
+
+
+def sound(kind, sfx, n):
+    L = CLIPS[kind]
+    return {'mus': 'clips/' + L[n % len(L)], 'st': 0, 'sfx': sfx}
+
+
+def make_new(kind, ev, S, sokuho, n):
+    """新しい型（reeltypes.py）。n＝その型を作った回数（色と曲を変えるため）"""
+    if kind == 'flash':
+        ipo = ev['kind'] == 'IPO'
+        title = f"{'昨日' if sokuho else md(ev['date'])}の{ev['kind']}、100株{'当たった' if ipo else '買えた'}人は"
+        steps = ([("抽選に申し込む（外れたら戻る）", man(ev['cost']), 1), ("当たった人だけ", "100株を買う", 0), ("上場した日の最初の値段で売る", man(ev['sold']), 2)] if ipo else
+                 [("前の日に申し込む（外れたら戻る）", man(ev['cost']), 1), ("朝の取引が始まる前に", "100株が届く", 0), ("その日の最初の値段で売る", man(ev['sold']), 2)])
+        st, fr, sfx, th = RT.flash(title, ev, steps, "次の予定は", n, FOOT)
+        cap = (f"{'昨日' if sokuho else ''}{md(ev['date'])}の{ev['kind']}は、100株{man(ev['cost'])}がその日の最初の値段で{man(ev['sold'])}。{yen(ev['gain'])}でした。\n\n"
+               + ("IPOは、新しく上場する株の抽選。当たった人だけが買えて、外れたらお金はそのまま戻ります。" if ipo else
+                  "分売は、上場している株を前の日より少し安く買える日のこと。買えなければお金はそのまま戻ります。"))
+        if ev.get('judge_w'):
+            cap += f"\nKABU DROPの判断は「{ev['judge_w']}」でした。"
+    elif kind == 'drop':
+        ipo = ev['kind'] == 'IPO'
+        title = ("昨日のIPO、当たった人は" if ipo else "昨日の分売、買えた人は") if sokuho else ("当たったのに、損した話" if ipo else "買えたのに、損した話")
+        if not ipo:
+            mid, stamp = ("買えなかった人は", "1円も減っていない"), None
+        elif ev.get('sel'):
+            mid, stamp = ("KABU DROPで選んだ株でも", "下がる日はある"), None
+        else:
+            mid, stamp = ("KABU DROPの予想は、上場の前から", "「見送り寄り」だった"), "見送り"
+        st, fr, sfx, th = RT.drop(title, ev, mid, stamp, "上がりそうかは" if ipo else "次の分売は", FOOT)
+        cap = (f"{'昨日' if sokuho else ''}{md(ev['date'])}の{ev['kind']}は、100株{man(ev['cost'])}がその日の最初の値段で{man(ev['sold'])}。{yen(ev['gain'])}、下がりました。\n\n"
+               + ("買えなかった人のお金は、そのまま戻っています。" if not ipo else
+                  "KABU DROPで「申し込む」と選んだ株でも、下がる日はあります。" if ev.get('sel') else
+                  "KABU DROPの判断は、上場の前から「見送り寄り」でした。全部に申し込まずに、選ぶのが大事です。")
+               + ("\n抽選に外れた人のお金は、そのまま戻っています。" if ipo else ""))
+    elif kind == 'picks':
+        i = S['ipo']
+        st, fr, sfx, th = RT.picks(i['rows'], i['period'], FOOT)
+        cap = (f"{i['period']}に上場した{i['n']}社を、KABU DROPの予想で「申し込む」と選んだ{i['sel']['n']}社と、選ばなかった{i['non']['n']}社に分けました。\n\n"
+               f"選んだ{i['sel']['n']}社：{i['sel']['up']}社が上がって、合計{yen(i['sel']['sum'])}\n選ばなかった{i['non']['n']}社：上がったのは{i['non']['up']}社で、合計{yen(i['non']['sum'])}\n\n"
+               "100株ずつ当たって、上場した日の最初の値段で売った場合の計算です。これからも同じとは限りません。")
+    else:
+        st, fr, sfx, th = RT.kuji(("※絵は抽選に外れた時の例。当たって買った後は、下がることもあります。", "特定の銘柄を勧めるものではありません。"))
+        cap = ("自分は10社以上の証券口座でIPOの抽選に申し込んでいます。正直、外れる方がずっと多いです。\n\n"
+               "でも、外れたら申し込んだお金はそのまま戻ります。お金が動くのは、当たって買う時だけ。\n買った後は普通の株と同じで、下がることもあります。")
+        t2 = TAIL.replace("100株買えて、その日の最初の値段で売った場合（手数料・税金は除く）。", "").replace("※KABU DROPの記録。", "※")
+        return st, fr, sound(kind, sfx, n), 0, th, cap + t2
+    return st, fr, sound(kind, sfx, n), 0, th, cap + TAIL
+
+
+def make(kind, ev=None, rows=None, S=None, D=None, sokuho=False, n=0):
+    if kind in ('flash', 'drop', 'picks', 'kuji'):
+        return make_new(kind, ev, S, sokuho, n)
     ds = (D or datetime.now(kdstats.JST).date()).strftime('%Y/%m/%d')
-    if kind in ('history', 'sokuho'):
+    if kind in ('compare', 'history', 'sokuho'):
         when = f"{md(ev['date'])}の{ev['kind']}"
         if kind == 'sokuho':
             heads = [f"昨日の{ev['kind']}の結果", f"{md(ev['date'])}の{ev['kind']}", "100株を買えた人は"]
@@ -329,7 +404,7 @@ def make(kind, ev=None, rows=None, S=None, D=None):
                f"でも{year}年の{info['n']}回を全部続けていたら、{yen(info['tot'])}でした。\n\n"
                "分売は、すでに上場している株を、前の日より少し安く買える日のこと。朝の最初の値段で売れば、その日のうちに終わります。\n"
                f"{info['n']}回中{info['w']}回が得、損した回も{info['l']}回（一番大きい損は {yen(info['worst'])}）。1回に使うお金は平均 約{round(info['avg_cost'] / 10000)}万円。\n\n"
-               "次の分売の日程は、KABU DROP（無料）で見られます。プロフィールのリンクからどうぞ（PRを含みます）。\n"
+               "次の分売の日程は、KABU DROP（無料）で見られます。プロフィールのリンクからどうぞ。\n"
                "分からないことはコメントで聞いてください。返信します。\n\n"
                "※KABU DROPの記録。100株ずつ買えて、その日の朝の最初の値段で売った場合（手数料・税金は除く）。申し込んでも買えないことがあります。"
                "これからも同じとは限りません。\n\n" + TAGS)
@@ -350,51 +425,97 @@ def make(kind, ev=None, rows=None, S=None, D=None):
         lines = [f"・{r['kind']} {r['when']}：100株で{r['money']}（{r['judge']}）" for r in rs]
         cap = ("これからの株の抽選と分売の予定をまとめたよ。\n" + '\n'.join(lines) +
                "\n\nIPOの抽選は、外れたら申し込んだお金はそのまま戻ります。KABU DROPの判断は予想なので、下がることもあります。\n\n"
-               "締め切りと予想は、KABU DROP（無料）で毎日まとめています。プロフィールのリンクからどうぞ（PRを含みます）。\n"
+               "締め切りと予想は、KABU DROP（無料）で毎日まとめています。プロフィールのリンクからどうぞ。\n"
                "分からないことはコメントで聞いてください。返信します。\n\n"
                "※100株の金額は公開価格（決まる前は仮の値段の上限）や分売の値段。特定の銘柄を勧めるものではありません。\n\n" + TAGS)
         return st, fr, mus, mend, thumb, cap
 
 
-def plan_day(D, today, S, E, used, man_old, allow_sokuho):
-    """日付Dの4本（8・12・17・21時台）を決める。man_old：その日にもう作った分"""
+def losses(S, used, today):
+    """下がった実例（1,000円以上の損。30日は繰り返さない）"""
+    lim = (today - timedelta(days=30)).strftime('%Y/%m/%d')
+    out = [{'id': 'ipo:' + r['code'], 'kind': 'IPO', 'date': r['date'], 'cost': r['cost'], 'sold': r['sold'], 'gain': r['gain'], 'sel': r['pick']}
+           for r in S['ipo']['rows'] if r['gain'] <= -1000]
+    out += [{'id': 'bun:' + r['name'] + ':' + r['date'].replace('-', '/'), 'kind': '分売', 'date': r['date'], 'cost': r['cost'], 'sold': r['sold'], 'gain': r['gain']}
+            for r in S['bunbai']['rows'] if r['gain'] <= -1000]
+    out = [e for e in out if used.get(e['id'], '0') < lim]
+    out.sort(key=lambda e: e['gain'])
+    return out
+
+
+TYPES = ['picks', 'flash', 'drop', 'kuji', 'compare', 'stack']
+ONCE = ('picks', 'kuji', 'stack')     # 題材が1つしかない型。30日に1回
+
+
+def plan_day(D, today, S, E, used, man_old, allow_sokuho, recent):
+    """日付Dの分を決める（1日1〜2本）。recent：直前6日の [(日付, 型)]
+    ・同じ型は、同じ日と次の日に続けない。銀行と比べる型は7日で2本まで、ほかは3本まで
+    ・同じ会社の話、題材が1つの型は30日出さない ・予定（plan）は抽選や分売が2件以上ある時だけ、4日あける"""
     have = {m['hour'] for m in man_old}
     out = []
-    hist = [e for e in history(S, used, today) if e['id'] not in {m.get('ev') for m in man_old}]
-    ipo_h = [e for e in hist if e['kind'] == 'IPO']; bun_h = [e for e in hist if e['kind'] == '分売']
-    take = lambda L: L.pop(0) if L else None
-    if 8 not in have:
-        if D.weekday() == 6:
-            out.append({'hour': 8, 'kind': 'stack'})
-        else:
-            e = take(ipo_h if D.day % 2 else bun_h) or take(bun_h) or take(ipo_h)
-            if e:
-                out.append({'hour': 8, 'kind': 'history', 'ev': e})
-    if 12 not in have and allow_sokuho:
-        y = (D - timedelta(days=1)).strftime('%Y/%m/%d')
-        so = [e for e in E['done'] if e['date'] == y and e['id'] not in used]
+    ds = D.strftime('%Y/%m/%d')
+    lim = (D - timedelta(days=30)).strftime('%Y/%m/%d')
+    seen = list(recent) + [(ds, m['kind']) for m in man_old]
+    done = {m.get('ev') for m in man_old}
+    win = [e for e in history(S, used, today) if e['id'] not in done and e['gain'] >= 3000]
+    los = [e for e in losses(S, used, today) if e['id'] not in done]
+    yday = (D - timedelta(days=1)).strftime('%Y/%m/%d')
+
+    def add(hour, kind, **k):
+        out.append(dict(hour=hour, kind=kind, **k)); seen.append((ds, kind))
+
+    def last(k):
+        return max([d for d, kk in seen if kk == k] or ['0'])
+
+    def usable(strict=True):
+        """今つくってよい型（しばらく出していない順）。strict＝7日の本数の上限も見る"""
+        L = []
+        for k in sorted(TYPES, key=lambda k: (last(k), TYPES.index(k))):
+            if last(k) >= yday or (strict and sum(kk == k for d, kk in seen) >= (2 if k == 'compare' else 3)):
+                continue
+            if (used.get('type:' + k, '0') < lim) if k in ONCE else (los if k == 'drop' else win):
+                L.append(k)
+        return L
+
+    def choose(hour):
+        L = usable() or usable(strict=False)
+        if not L:
+            return
+        k = L[0]
+        if k in ONCE:
+            return add(hour, k, key='type:' + k)
+        if k == 'drop':
+            return add(hour, k, ev=los.pop(0))
+        want = '分売' if D.day % 2 else 'IPO'      # 実例は分売とIPOを交互に
+        e = next((x for x in win if x['kind'] == want), win[0]); win.remove(e)
+        return add(hour, k, ev=e)
+
+    if 12 not in have:
+        so = [e for e in E['done'] if e['date'] == yday and e['id'] not in used and abs(e['gain']) >= 1000] if allow_sokuho else []
         if so:
-            out.append({'hour': 12, 'kind': 'sokuho', 'ev': sorted(so, key=lambda e: -abs(e['gain']))[0]})
-        else:
-            e = take(bun_h) or take(ipo_h)
-            if e:
-                out.append({'hour': 12, 'kind': 'history', 'ev': e})
-    if 17 not in have:
-        # 17時台もリール（2026-12-22：フォロワー0の今はカルーセルが見られないので、17時台のカルーセルをリールに変えた）
-        e = take(bun_h if D.day % 2 else ipo_h) or take(bun_h) or take(ipo_h)
-        if e:
-            out.append({'hour': 17, 'kind': 'history', 'ev': e})
+            e = max(so, key=lambda e: abs(e['gain'])); e = dict(e, sel=e.get('judge') == 'all')
+            add(12, 'flash' if e['gain'] > 0 else 'drop', ev=e, sokuho=True)
     if 21 not in have:
-        ds = D.strftime('%Y/%m/%d')
         up = [e for e in E['plan'] if (e.get('list') or e.get('date')) >= ds or (e['kind'] == 'IPO' and e['apply'].split('〜')[1] >= ds)]
         up.sort(key=lambda e: (0 if (e['kind'] != 'IPO' or e['apply'].split('〜')[1] >= ds) else 1, e.get('list') or e.get('date')))
-        key = 'plan:' + ','.join(sorted(e['id'] for e in up))
-        if len(up) >= 2 and used.get(key, '0') < (D - timedelta(days=3)).strftime('%Y/%m/%d'):
-            out.append({'hour': 21, 'kind': 'plan', 'rows': up, 'key': key})
+        if len(up) >= 2 and used.get('type:plan', '0') <= (D - timedelta(days=4)).strftime('%Y/%m/%d'):
+            add(21, 'plan', rows=up, key='type:plan')
         else:
-            e = take(ipo_h) or take(bun_h)
-            if e:
-                out.append({'hour': 21, 'kind': 'history', 'ev': e})
+            choose(21)
+    if 12 not in have and allow_sokuho and D.day % 2 == 0 and not any(j['hour'] == 12 for j in out) \
+            and len(usable()) >= 2:     # 次の日の型が無くならない時だけ、2本目を作る
+        choose(12)
+    return out
+
+
+def recent_kinds(D):
+    out = []
+    for i in range(1, 7):
+        d = D - timedelta(days=i)
+        p = os.path.join(OUTM, d.strftime('%Y%m%d') + '.json')
+        if os.path.exists(p):
+            for m in json.load(open(p, encoding='utf-8')):
+                out.append((d.strftime('%Y/%m/%d'), 'compare' if m['kind'] == 'history' else m['kind']))
     return out
 
 
@@ -413,15 +534,16 @@ def main():
         D = today + timedelta(days=k)
         mp = os.path.join(OUTM, D.strftime('%Y%m%d') + '.json')
         old = json.load(open(mp, encoding='utf-8')) if os.path.exists(mp) else []
-        todo = plan_day(D, today, S, E, used, old, allow_sokuho=(k == 1))
+        todo = plan_day(D, today, S, E, used, old, allow_sokuho=(k == 1), recent=recent_kinds(D))
         for job in todo:
             name = f"{D.strftime('%Y%m%d')}_{job['hour']:02d}"
-            st, fr, mus, mend, thumb, cap = make(job['kind'], ev=job.get('ev'), rows=job.get('rows'), S=S, D=D)
+            st, fr, mus, mend, thumb, cap = make(job['kind'], ev=job.get('ev'), rows=job.get('rows'), S=S, D=D,
+                                                 sokuho=job.get('sokuho', False), n=D.toordinal() // 2)
             if '--snap' in sys.argv:
                 render(name, st, fr, mus, mend, [0.0, 1.0, thumb, 7.5], out=os.path.join(ROOT, 'tmp_snaps'))
                 continue
             render(name, st, fr, mus, mend, None, out=OUTV)
-            evid = (job.get('ev') or {}).get('id') or job.get('key')
+            evid = job.get('key') or (job.get('ev') or {}).get('id')
             old.append({'hour': job['hour'], 'kind': job['kind'], 'key': name, 'url': URL + name + '.mp4',
                         'thumb_ms': int(thumb * 1000), 'caption': cap, 'ev': evid})
             used[evid] = D.strftime('%Y/%m/%d')
