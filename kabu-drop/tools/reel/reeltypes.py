@@ -255,3 +255,229 @@ def kuji(foot=()):
         small(c, foot, (1, .95, .88))
         return s
     return static, frame, [(STAMP_S, T0 + i * DT + .1, .55) for i in range(N)] + [(REG, 5.3, 1.0)], 6.2
+
+
+# ============================================================ 2026-12-24 追加の6つ
+def grad(a, b):
+    s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s)
+    g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, *a); g.add_color_stop_rgb(1, *b)
+    c.set_source(g); c.paint()
+    return s
+
+
+# ------------------------------------------------------------ クイズ（上がった？下がった？ 3・2・1で答え）
+def quiz(ev, foot=()):
+    ANS = 4.6
+    up = ev['gain'] > 0
+
+    def frame(base, t):
+        s, c = surf(base)
+        c.save(); c.translate(MX, 760); c.rotate(t * .25)
+        for k in range(16):
+            c.rotate(math.pi / 8); c.move_to(0, 0); c.line_to(-90, -1500); c.line_to(90, -1500); c.close_path()
+            c.set_source_rgba(1, 1, 1, .07); c.fill()
+        c.restore()
+        ctext(c, "クイズ　この株、どうなった？", MX, 325, 62, YEL, "black", align="center", maxw=SX1 - SX0)
+        white(c, SX0, 370, SX1 - SX0, 210)
+        ctext(c, f"{ev['label']}で買えた100株", MX, 440, 40, SUBC, "black", align="center", maxw=840)
+        ctext(c, f"{ev['cost']:,}円", MX, 545, 96, INK, "black", align="center")
+        for j, (lab, col, yes) in enumerate((("上がった", RED, up), ("下がった", BLUE, not up))):
+            cx = 280 + j * 460; done = t > ANS
+            k = 1 + .035 * math.sin(t * 7 + j * math.pi) if not done else (1.08 if yes else .9)
+            c.save(); scaled(c, cx, 750, k)
+            c.push_group(); white(c, cx - 200, 620, 400, 260)
+            rrect(c, cx - 188, 632, 376, 236, 20); c.set_source_rgb(*col); c.fill()
+            ctext(c, "▲" if j == 0 else "▼", cx, 735, 90, WHITE, "black", align="center")
+            ctext(c, lab, cx, 835, 66, WHITE, "black", align="center")
+            c.pop_group_to_source(); c.paint_with_alpha(1 if not done or yes else .3); c.restore()
+        if t < ANS:
+            n = max(1, 3 - int(max(0, t - 1.6)))
+            p = (t - 1.6) % 1 if t > 1.6 else 0
+            c.set_line_width(22); c.set_source_rgba(1, 1, 1, .25); c.new_path(); c.arc(MX, 1090, 130, 0, 2 * math.pi); c.stroke()
+            c.set_source_rgb(*YEL); c.arc(MX, 1090, 130, -math.pi / 2, -math.pi / 2 + 2 * math.pi * (1 - p)); c.stroke()
+            ctext(c, str(n) if t > 1.6 else "？", MX, 1140, 140, WHITE, "black", align="center")
+        else:
+            k = pop(t, ANS, .3); c.save(); scaled(c, MX, 1100, k)
+            white(c, SX0, 945, SX1 - SX0, 340)
+            text(c, yen(ev['gain']), MX, 1100, 140, RED if up else BLUE, "black", align="center")
+            ctext(c, f"最初の値段 {ev['sold']:,}円", MX, 1175, 46, INK, "black", align="center")
+            ctext(c, "当たった？ コメントで教えて", MX, 1250, 42, SUBC, "black", align="center"); c.restore()
+            if up: coins(c, MX, 1000, t, ANS)
+        band(c, t, "次の予想は"); small(c, foot, (.88, .85, 1))
+        return s
+    return (lambda: grad((.36, .16, .62), (.14, .05, .30))), frame, [('sfx/game/two-tone-1.wav', a, .6) for a in (0, 1.6, 2.6, 3.6)] + [(REG if up else DOWN, ANS, 1.0 if up else .7)], 1.0
+
+
+# ------------------------------------------------------------ 会話（カブコが聞いて、カブオが答える）
+def talk(title, lines, foot=()):
+    """lines: [(だれ 'k'=カブコ／'o'=カブオ, [行…])] 4つ"""
+    n = len(lines); T = [0.0] + [1.5 + i * 1.75 for i in range(n - 1)]
+
+    def frame(base, t):
+        s, c = surf(base)
+        c.set_source_rgba(1, 1, 1, .35)
+        for i in range(7):
+            x = (i * 210 + t * 26) % (W + 300) - 150; y = 200 + (i * 397) % 1500
+            for dx, r in ((-50, 34), (0, 52), (52, 36)):
+                c.arc(x + dx, y, r, 0, 2 * math.pi); c.fill()
+        white(c, SX0, 258, SX1 - SX0, 108, .97, 54)
+        ctext(c, title, MX, 332, 50, INK, "black", align="center", maxw=840)
+        y = 400
+        for i, (who, ls) in enumerate(lines):
+            h = 64 + 62 * len(ls); p = pop(t, T[i] - (.4 if i == 0 else 0), .3)
+            o = who == 'o'; fx = 875 if o else 145
+            if p > 0:
+                f = "talk" if t < T[i] + 1.2 and int(t * 8) % 2 else ("happy" if o else "wow" if i == 0 else "smile")
+                kabu(c, fx, y + h / 2 + 22 + math.sin(t * 6 + i) * 5, 56, f, drop=o)
+                bx, bw = (SX0, 720) if o else (240, 720)
+                c.save(); scaled(c, fx, y + h / 2, p)
+                rrect(c, bx, y, bw, h, 34); c.set_source_rgb(*((1.0, .93, .66) if o else (1, 1, 1))); c.fill()
+                tx = bx + bw - 6 if o else bx + 6; d = 1 if o else -1
+                c.move_to(tx, y + h / 2 - 20); c.line_to(tx + d * 34, y + h / 2 + 6); c.line_to(tx, y + h / 2 + 26); c.close_path(); c.fill()
+                for k, ln in enumerate(ls):
+                    big = ln.startswith('*'); ctext(c, ln.lstrip('*'), bx + bw / 2, y + 74 + k * 62, 52 if big else 44, RED if big else INK, "black", align="center", maxw=bw - 50)
+                c.restore()
+            elif t > T[i] - .7:
+                for q in range(3):
+                    c.arc(fx + (-1 if o else 1) * (120 + q * 34), y + h / 2 + math.sin(t * 12 + q) * 8, 11, 0, 2 * math.pi); c.set_source_rgba(*INK, .5); c.fill()
+            y += h + 24
+        band(c, t, "くわしくは"); small(c, foot, (.16, .25, .36))
+        return s
+    return (lambda: grad((.60, .84, .98), (.36, .66, .93))), frame, [('sfx/game/pep-sound-1.wav' if w == 'k' else 'sfx/game/pep-sound-2.wav', T[i], .5) for i, (w, _) in enumerate(lines)], 6.6
+
+
+# ------------------------------------------------------------ 〇×（3問）
+def maru(qs, foot=()):
+    """qs: [(問い1行目, 2行目, True/False, 答えの一言)] 3問"""
+    D = 2.55
+
+    def frame(base, t):
+        s, c = surf(base)
+        i = min(2, int(t / D)); u = t - i * D; q = qs[i]; show = u > 1.45
+        c.set_source_rgba(1, 1, 1, .12); c.set_line_width(26)
+        for k in range(6):
+            c.arc(MX, 800, (k * 200 + t * 110) % 1200, 0, 2 * math.pi); c.stroke()
+        ctext(c, "株の抽選 〇×クイズ", MX, 325, 66, WHITE, "black", align="center", maxw=SX1 - SX0)
+        for k in range(3):
+            c.arc(MX - 70 + k * 70, 380, 15, 0, 2 * math.pi); c.set_source_rgba(1, .92, .3, 1 if k <= i else .3); c.fill()
+        dx = (1 - ease(u / .25)) * 1100 if i else 0
+        c.save(); c.translate(dx, 0); white(c, SX0, 425, SX1 - SX0, 270)
+        ctext(c, f"第{i + 1}問", MX, 482, 36, SUBC, "black", align="center")
+        ctext(c, q[0], MX, 565, 56, INK, "black", align="center", maxw=850); ctext(c, q[1], MX, 648, 56, INK, "black", align="center", maxw=850); c.restore()
+        for j, yes in enumerate((True, False)):
+            cx = 285 + j * 450; hit = q[2] == yes
+            k = 1 + .05 * math.sin(t * 8 + j * 3) if not show else (1 + .12 * math.exp(-(u - 1.45) * 6) if hit else .85)
+            c.save(); scaled(c, cx, 900, k); c.push_group(); white(c, cx - 180, 730, 360, 340)
+            c.set_line_width(44); c.set_line_cap(cairo.LINE_CAP_ROUND)
+            if yes:
+                c.new_path(); c.arc(cx, 900, 104, 0, 2 * math.pi); c.set_source_rgb(*RED); c.stroke()
+            else:
+                c.new_path(); c.set_source_rgb(*BLUE); c.move_to(cx - 88, 812); c.line_to(cx + 88, 988); c.move_to(cx + 88, 812); c.line_to(cx - 88, 988); c.stroke()
+            c.pop_group_to_source(); c.paint_with_alpha(.25 if show and not hit else 1); c.restore()
+        white(c, SX0, 1110, SX1 - SX0, 190)
+        if show:
+            c.save(); scaled(c, MX, 1205, pop(u, 1.45, .25)); ctext(c, q[3], MX, 1228, 60, RED, "black", align="center", maxw=850); c.restore()
+        else:
+            c.save(); rrect(c, SX0 + 40, 1180, (SX1 - SX0 - 80), 50, 25); c.set_source_rgba(*INK, .12); c.fill()
+            rrect(c, SX0 + 40, 1180, max(50, (SX1 - SX0 - 80) * (1 - u / 1.45)), 50, 25); c.set_source_rgb(.96, .62, .10); c.fill(); c.restore()
+        band(c, t, "今の抽選は"); small(c, foot, (.90, 1, .95))
+        return s
+    return (lambda: grad((.05, .62, .50), (.02, .36, .36))), frame, [x for i in range(3) for x in (('sfx/game/two-tone-1.wav', i * D, .5), (UP, i * D + 1.45, .5))], 0.7
+
+
+# ------------------------------------------------------------ 順位（5位から1位へ。1位は最後）
+def rank(title, sub, items, cta_a, foot=()):
+    """items: 1位から5位 [(左の文字, 右の大きい文字)]"""
+    T = [5.6, 4.4, 3.2, 2.0, 0.8]
+
+    def frame(base, t):
+        s, c = surf(base)
+        for k in range(40):
+            x = (k * 173) % W; y = (k * 311 + t * (60 + k % 5 * 25)) % H
+            c.save(); c.translate(x, y); c.rotate(t * 2 + k); c.rectangle(-9, -5, 18, 10)
+            c.set_source_rgba(*((1, .82, .25) if k % 2 else (1, 1, 1)), .45); c.fill(); c.restore()
+        ctext(c, title, MX, 325, 64, WHITE, "black", align="center", maxw=SX1 - SX0)
+        ctext(c, sub, MX, 385, 36, YEL, "black", align="center", maxw=SX1 - SX0)
+        if t > T[0]: coins(c, MX, 640, t, T[0])
+        for i, (a, b) in enumerate(items):
+            h = 210 if i == 0 else 148; y = 420 if i == 0 else 650 + (i - 1) * 164
+            on = t > T[i]; k = pop(t, T[i], .35) if on else 1
+            c.save(); scaled(c, MX, y + h / 2, k if on else 1)
+            white(c, SX0, y, SX1 - SX0, h, .98 if on else .22)
+            col = [(.95, .70, .08), (.62, .66, .72), (.78, .48, .24)][i] if i < 3 else (.40, .30, .34)
+            r = 66 if i == 0 else 48
+            c.new_path(); c.arc(SX0 + 100, y + h / 2, r, 0, 2 * math.pi); c.set_source_rgb(*col); c.fill()
+            ctext(c, f"{i + 1}", SX0 + 100, y + h / 2 + r * .42, r * 1.2, WHITE, "black", align="center")
+            if on:
+                ctext(c, a, SX0 + 190, y + (68 if i == 0 else 52), 38 if i == 0 else 32, SUBC, "black", maxw=680)
+                ctext(c, b, SX0 + 190, y + (172 if i == 0 else 120), 104 if i == 0 else 66, RED, "black", maxw=680)
+            else:
+                ctext(c, "？", MX + 60, y + h / 2 + 34 + math.sin(t * 6 + i) * 5, 100, WHITE, "black", align="center")
+            c.restore()
+        band(c, t, cta_a); small(c, foot, (1, .88, .92))
+        return s
+    return (lambda: grad((.80, .10, .32), (.38, .02, .20))), frame, [(STAMP_S, x, .7) for x in T[1:]] + [(REG, T[0], 1.1), (COIN, T[0], 1.0)], 7.4
+
+
+# ------------------------------------------------------------ いくらから（手持ちのお金が増えると、買えた会社が増えていく）
+def ladder(title, rows, foot=()):
+    """rows: 安い順 [(金額, 損益)]"""
+    rows = rows[:12]; mx = rows[-1][0]
+
+    def frame(base, t):
+        s, c = surf(base)
+        c.set_source_rgba(.2, .3, .1, .07)
+        for i in range(0, W, 60): c.rectangle(i, 0, 3, H)
+        for i in range(0, H, 60): c.rectangle(0, i, W, 3)
+        c.fill()
+        ctext(c, title, MX, 325, 60, INK, "black", align="center", maxw=SX1 - SX0)
+        p = 0 if t < .9 else min(1, (t - .9) / 5.2)
+        lo = rows[0][0]; v = lo + (mx - lo) * p ** 1.5
+        k = sum(r[0] <= v + 1 for r in rows)
+        white(c, SX0, 365, SX1 - SX0, 205)
+        ctext(c, "用意したお金", SX0 + 40, 425, 36, SUBC, "black")
+        ctext(c, f"{v / 10000:.1f}万円", SX0 + 40, 535, 104, RED, "black", maxw=500)
+        ctext(c, "申し込めた会社", SX1 - 40, 425, 36, SUBC, "black", align="right")
+        ctext(c, f"{k}社", SX1 - 40, 535, 104, INK, "black", align="right")
+        n = len(rows); bw = (SX1 - SX0) / n
+        for i, (cost, g) in enumerate(rows):
+            on = i < k; h = 600 * cost / mx; x = SX0 + i * bw
+            hh = h * (1 if on else 1); y = 1300 - hh
+            rrect(c, x + 5, y, bw - 10, hh, 12); c.set_source_rgba(*((.98, .62, .12) if on else (.45, .50, .35)), 1 if on else .22); c.fill()
+            if on:
+                c.save(); c.translate(x + bw / 2 + 13, 1285); c.rotate(-math.pi / 2)
+                ctext(c, f"{cost / 10000:.1f}万円", 0, 0, 38, WHITE, "black", maxw=hh - 20); c.restore()
+        i = max(0, k - 1); hx = SX0 + (i + .5) * bw; hy = 1300 - 600 * rows[i][0] / mx
+        kabu(c, hx, hy - 50 - abs(math.sin(t * 7)) * 22, 40, "happy")
+        band(c, t, "今いくらかは"); small(c, foot, (.24, .28, .14))
+        return s
+    n = len(rows)
+    return (lambda: grad((.95, .98, .82), (.80, .92, .52))), frame, [(COIN, 0.05, 1.0)] + [(UP, .9 + 5.2 * ((r[0] - rows[0][0]) / (mx - rows[0][0])) ** (1 / 1.5), .3) for r in rows[1:]] + [(REG, 6.1, .9)], 6.6
+
+
+# ------------------------------------------------------------ 月ごと（カレンダーを1月から順にめくる）
+def months(year, vals, foot=()):
+    """vals: [(月, 損益)]"""
+    n = len(vals); T0, DT = 0.9, 5.2 / n; tot = sum(v for _, v in vals)
+
+    def frame(base, t):
+        s, c = surf(base)
+        for i in range(5):
+            c.new_path(); c.arc((i * 260 + t * 30) % 1300 - 100, 250 + i * 330, 170, 0, 2 * math.pi); c.set_source_rgba(1, 1, 1, .16); c.fill()
+        ctext(c, f"{year}年、分売を毎月続けたら", MX, 325, 60, WHITE, "black", align="center", maxw=SX1 - SX0)
+        k = n if t < .8 else min(n, max(0, int((t - T0) / DT) + 1)); fin = t > T0 + DT * n
+        v = tot if t < .8 or fin else sum(x for _, x in vals[:k])
+        z = 1 + (.10 * math.exp(-(t - T0 - DT * n) * 6) if fin else 0) - .10 * math.exp(-t * 9)
+        c.save(); scaled(c, MX, 440, z); text(c, yen(v), MX, 495, 150, YEL if v >= 0 else WHITE, "black", align="center", outline=(.02, .20, .34), ow=16); c.restore()
+        for i, (m, x) in enumerate(vals):
+            cx = SX0 + (i % 3) * 306; y = 560 + (i // 3) * 184; on = t > T0 + i * DT
+            p = min(1, max(0, (t - T0 - i * DT) / .22))
+            c.save(); c.translate(cx + 144, y + 85); c.scale(1, max(.08, abs(math.cos(math.pi * p)))); c.translate(-(cx + 144), -(y + 85))
+            white(c, cx, y, 288, 168, 1 if on else .55)
+            rrect(c, cx, y, 288, 52, 20); c.set_source_rgb(*(((.90, .28, .25) if x >= 0 else (.35, .42, .55)) if on else (.62, .72, .78))); c.fill()
+            ctext(c, f"{m}月", cx + 144, y + 40, 36, WHITE, "black", align="center")
+            if on: ctext(c, yen(x), cx + 144, y + 125, 54, RED if x >= 0 else BLUE, "black", align="center", maxw=268)
+            c.restore()
+        band(c, t, "次の分売は"); small(c, foot, (.90, .97, 1))
+        return s
+    return (lambda: grad((.10, .62, .78), (.04, .34, .56))), frame, [(COIN, .05, 1.0)] + [('sfx/game/pep-sound-1.wav', T0 + i * DT, .35) for i in range(n)] + [(REG, T0 + n * DT, 1.0)], 6.8

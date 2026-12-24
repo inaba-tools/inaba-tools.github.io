@@ -8,6 +8,7 @@
 import json
 import math
 import os
+import random
 import sys
 from datetime import datetime, timedelta
 
@@ -325,8 +326,28 @@ TAIL = ("\n\n上がりそうかと日程は、KABU DROP（無料）で見られ�
         "分からないことはコメントで聞いてください。返信します。\n\n"
         "※KABU DROPの記録。100株買えて、その日の最初の値段で売った場合（手数料・税金は除く）。抽選なので当たるとは限りません。"
         "下がることもあります。特定の銘柄を勧めるものではありません。\n\n" + TAGS)
+TAIL_S = ("\n\n今の抽選と日程は、KABU DROP（無料）で見られます。プロフィールのリンクからどうぞ。\n分からないことはコメントで聞いてください。返信します。\n\n"
+          "※抽選なので当たるとは限りません。当たって買った後は、下がることもあります。特定の銘柄を勧めるものではありません。\n\n" + TAGS)
 FOOT = ("※KABU DROPの記録。100株・最初の値段で売った場合。手数料・税金は除く。", "買えるとは限りません。下がることもあります。特定の銘柄を勧めるものではありません。")
-CLIPS = {'flash': ['bouncing.mp3', 'pixel-party.mp3', 'make-funk.mp3'], 'drop': ['drama.mp3', 'game-over-1.mp3'], 'picks': ['back-in-the-80s.mp3'], 'kuji': ['coins.mp3']}
+CLIPS = {'flash': ['bouncing.mp3', 'pixel-party.mp3', 'make-funk.mp3'], 'drop': ['drama.mp3', 'game-over-1.mp3'], 'picks': ['back-in-the-80s.mp3'], 'kuji': ['coins.mp3'],
+         'quiz': ['sunny-afternoon.mp3', 'pixel-party.mp3'], 'talk': ['love-love-love.mp3', 'bouncing.mp3'], 'maru': ['eat.mp3', 'make-funk.mp3'],
+         'rank': ['legends.mp3'], 'ladder': ['earth.mp3'], 'months': ['retro-synths.mp3']}
+
+
+# 会話の型の題材（決まった仕組みの話だけ。会社名・断定・もうかる話は書かない）。kは質問するカブコ、oは答えるカブオ
+TALKS = [
+    ('ipo', '8秒で分かるIPO', [('k', ['IPOって何？']), ('o', ['新しく上場する株を', '*抽選で買えること']), ('k', ['外れたら', 'お金は減るの？']), ('o', ['*減らないよ', 'そのまま戻ってくる'])]),
+    ('bunbai', '8秒で分かる分売', [('k', ['分売って何？']), ('o', ['上場している株を', '*前の日より少し安く買える日']), ('k', ['いつ売るの？']), ('o', ['朝の最初の値段で売れば', '*その日に終わるよ'])]),
+    ('kouza', '口座は1つでいい？', [('k', ['証券口座って', '1つで十分？']), ('o', ['抽選は証券会社ごと', '*口座が多いほど申し込める']), ('k', ['作るのに', 'お金はいる？']), ('o', ['*作るのは0円', '使わなければそのままでOK'])]),
+    ('atari', '当たったらどうする？', [('k', ['IPOの抽選、当たった！', 'もう買えたの？']), ('o', ['まだだよ', '*期限までに「買う」を押す']), ('k', ['忘れたら', 'どうなるの？']), ('o', ['*買えなくなる', '当たったらすぐ確認しよう'])]),
+    ('hazure', 'なんで外れるの？', [('k', ['また外れた…', '10社も申し込んだのに']), ('o', ['*外れる方がずっと多いよ', '人気の株ほど当たりにくい']), ('k', ['じゃあ', '意味ないの？']), ('o', ['*外れてもお金は減らない', 'だから続けやすいんだ'])]),
+    ('sagaru', 'IPOは必ず上がる？', [('k', ['IPOって当たれば', '全部上がるんでしょ？']), ('o', ['*下がる株もあるよ', '全部に申し込むのは違う']), ('k', ['どうやって', '選べばいいの？']), ('o', ['*申し込む前に予想を見る', '見送るのも大事'])]),
+]
+MARUS = [
+    ('a', [('抽選に外れたら', 'お金は減る？', False, 'そのまま戻る'), ('当たったら', 'もう買えている？', False, '期限までに「買う」を押す'), ('上場した日に', '下がる株もある？', True, '全部は上がらない')]),
+    ('b', [('証券口座を作るのに', 'お金がかかる？', False, '作るのは0円'), ('口座が多いほど', '抽選に多く申し込める？', True, '抽選は証券会社ごと'), ('IPOは100株で', '必ず100万円以上いる？', False, '2万円台の会社もあった')]),
+    ('c', [('分売は、前の日より', '少し安く買える日？', True, '上場している株が対象'), ('申し込めば', '必ず買える？', False, '買えない日もある'), ('買った日の朝に', '売ってもいい？', True, '朝の最初の値段で売れる')]),
+]
 
 
 def sound(kind, sfx, n):
@@ -362,6 +383,41 @@ def make_new(kind, ev, S, sokuho, n):
                   "KABU DROPで「申し込む」と選んだ株でも、下がる日はあります。" if ev.get('sel') else
                   "KABU DROPの判断は、上場の前から「見送り寄り」でした。全部に申し込まずに、選ぶのが大事です。")
                + ("\n抽選に外れた人のお金は、そのまま戻っています。" if ipo else ""))
+    elif kind == 'quiz':
+        ev = dict(ev, label=f"{md(ev['date'])}の{ev['kind']}")
+        st, fr, sfx, th = RT.quiz(ev, FOOT)
+        cap = (f"クイズ：{ev['label']}で買えた100株（{man(ev['cost'])}）は、上がった？下がった？\n\n答えは、その日の最初の値段で{man(ev['sold'])}。{yen(ev['gain'])}でした。\n"
+               "上がる株も下がる株もあるので、申し込む前に見分けるのが大事です。当たった人はコメントで教えてください。")
+    elif kind == 'talk':
+        st, fr, sfx, th = RT.talk(ev['title'], ev['lines'], ("※下がることもあります。特定の銘柄を勧めるものではありません。",))
+        cap = ev['title'] + "\n\n" + "\n".join(('Q. ' if w == 'k' else 'A. ') + '、'.join(x.lstrip('*') for x in ls) for w, ls in ev['lines'])
+        return st, fr, sound(kind, sfx, n), 0, th, cap + TAIL_S
+    elif kind == 'maru':
+        st, fr, sfx, th = RT.maru(ev['qs'], ("※下がることもあります。特定の銘柄を勧めるものではありません。",))
+        cap = "株の抽選と分売の〇×クイズ、3問。\n\n" + "\n".join(f"第{i + 1}問 {q[0]}{q[1]} → {'〇' if q[2] else '×'}（{q[3]}）" for i, q in enumerate(ev['qs'])) + "\n\n何問できた？コメントで教えてください。"
+        return st, fr, sound(kind, sfx, n), 0, th, cap + TAIL_S
+    elif kind == 'rank':
+        R = S['bunbai']['rows']; y = R[-1]['date'][:4]
+        L = sorted([r for r in R if r['date'].startswith(y)], key=lambda r: -r['gain'])[:5]
+        st, fr, sfx, th = RT.rank(f"{y}年の分売 上位5回", "1日で増えたお金（100株）", [(f"{md(r['date'])}・{man(r['cost'])}で買えた", yen(r['gain'])) for r in L], "次の分売は", FOOT)
+        w = S['bunbai']
+        cap = (f"{y}年にKABU DROPで記録した分売のうち、100株で増えたお金が大きかった5回です。\n\n" + "\n".join(f"{i + 1}位 {md(r['date'])} {yen(r['gain'])}（{man(r['cost'])}で買えた）" for i, r in enumerate(L))
+               + f"\n\nこれは上位だけです。記録した{w['n']}回のうち損した回も{w['lose']}回あり、一番大きい損は{yen(w['max_loss'])}でした。")
+    elif kind == 'ladder':
+        L = sorted([(r['cost'], r['gain']) for r in S['ipo']['rows']]); m = len(L)
+        L = [x for i, x in enumerate(L) if i < 12]
+        st, fr, sfx, th = RT.ladder("IPOの抽選、いくらから申し込める？", L, (f"※{S['ipo']['period']}に上場した{m}社のうち安い方から{len(L)}社。100株の値段。", "買えるとは限りません。下がることもあります。特定の銘柄を勧めるものではありません。"))
+        cap = (f"{S['ipo']['period']}に上場した{m}社を、100株の値段が安い順に並べました（安い方から{len(L)}社）。\n\n一番安かったのは{man(L[0][0])}。{man(L[-1][0])}あれば{len(L)}社に申し込める値段でした。\n"
+               "外れたら、申し込んだお金はそのまま戻ります。当たって買った後は、下がることもあります。")
+    elif kind == 'months':
+        R = S['bunbai']['rows']; y = R[-1]['date'][:4]; mm = {}
+        for r in R:
+            if r['date'].startswith(y):
+                mm[int(r['date'].replace('/', '-').split('-')[1])] = mm.get(int(r['date'].replace('/', '-').split('-')[1]), 0) + r['gain']
+        v = sorted(mm.items()); neg = [f"{a}月" for a, b in v if b < 0]
+        st, fr, sfx, th = RT.months(y, v, FOOT)
+        cap = (f"{y}年の分売を毎月ずっと100株ずつ買えていたら、合計{yen(sum(mm.values()))}でした。\n\n" + "\n".join(f"{a}月 {yen(b)}" for a, b in v)
+               + (f"\n\nマイナスの月もあります（{'・'.join(neg)}）。" if neg else "") + "\n実際は申し込んでも買えない日があります。")
     elif kind == 'picks':
         i = S['ipo']
         st, fr, sfx, th = RT.picks(i['rows'], i['period'], FOOT)
@@ -378,7 +434,7 @@ def make_new(kind, ev, S, sokuho, n):
 
 
 def make(kind, ev=None, rows=None, S=None, D=None, sokuho=False, n=0):
-    if kind in ('flash', 'drop', 'picks', 'kuji'):
+    if kind in CLIPS:
         return make_new(kind, ev, S, sokuho, n)
     ds = (D or datetime.now(kdstats.JST).date()).strftime('%Y/%m/%d')
     if kind in ('compare', 'history', 'sokuho'):
@@ -443,13 +499,15 @@ def losses(S, used, today):
     return out
 
 
-TYPES = ['picks', 'flash', 'drop', 'kuji', 'compare', 'stack']
-ONCE = ('picks', 'kuji', 'stack')     # 題材が1つしかない型。30日に1回
+TYPES = ['picks', 'flash', 'drop', 'kuji', 'compare', 'stack', 'quiz', 'talk', 'maru', 'rank', 'ladder', 'months']
+ONCE = ('picks', 'kuji', 'stack', 'rank', 'ladder', 'months')     # 題材が1つしかない型。30日に1回
+TOPIC = {'talk': [{'id': 'talk:' + k, 'title': t, 'lines': l} for k, t, l in TALKS],     # 題材を順に使う型。同じ題材は30日に1回
+         'maru': [{'id': 'maru:' + k, 'qs': q} for k, q in MARUS]}
 
 
 def plan_day(D, today, S, E, used, man_old, allow_sokuho, recent):
     """日付Dの分を決める（1日1〜2本）。recent：直前6日の [(日付, 型)]
-    ・同じ型は、同じ日と次の日に続けない。銀行と比べる型は7日で2本まで、ほかは3本まで
+    ・同じ型は、同じ日と次の日に続けない。どの型も7日で2本まで
     ・同じ会社の話、題材が1つの型は30日出さない ・予定（plan）は抽選や分売が2件以上ある時だけ、4日あける"""
     have = {m['hour'] for m in man_old}
     out = []
@@ -470,12 +528,19 @@ def plan_day(D, today, S, E, used, man_old, allow_sokuho, recent):
     def usable(strict=True):
         """今つくってよい型（しばらく出していない順）。strict＝7日の本数の上限も見る"""
         L = []
-        for k in sorted(TYPES, key=lambda k: (last(k), TYPES.index(k))):
-            if last(k) >= yday or (strict and sum(kk == k for d, kk in seen) >= (2 if k == 'compare' else 3)):
+        # まだ出していない型・しばらく出していない型から。同じくらいなら日付で決まるくじ引きで、順番をばらばらにする
+        rnd = random.Random(D.toordinal())
+        order = sorted(TYPES, key=lambda k: (last(k), rnd.random()))
+        for k in order:
+            if last(k) >= yday or (strict and sum(kk == k for d, kk in seen) >= 2):
                 continue
-            if (used.get('type:' + k, '0') < lim) if k in ONCE else (los if k == 'drop' else win):
+            ok = (used.get('type:' + k, '0') < lim if k in ONCE else topics(k) if k in TOPIC else los if k == 'drop' else (win or los) if k == 'quiz' else win)
+            if ok:
                 L.append(k)
         return L
+
+    def topics(k):
+        return [x for x in TOPIC[k] if used.get(x['id'], '0') < lim and x['id'] not in done]
 
     def choose(hour):
         L = usable() or usable(strict=False)
@@ -484,7 +549,10 @@ def plan_day(D, today, S, E, used, man_old, allow_sokuho, recent):
         k = L[0]
         if k in ONCE:
             return add(hour, k, key='type:' + k)
-        if k == 'drop':
+        if k in TOPIC:
+            e = topics(k)[0]; done.add(e['id'])
+            return add(hour, k, ev=e)
+        if k == 'drop' or (k == 'quiz' and los and (D.day % 3 or not win)):     # クイズは「下がった」が答えの日を多めに
             return add(hour, k, ev=los.pop(0))
         want = '分売' if D.day % 2 else 'IPO'      # 実例は分売とIPOを交互に
         e = next((x for x in win if x['kind'] == want), win[0]); win.remove(e)
