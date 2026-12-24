@@ -32,6 +32,7 @@ def pop(t, t0, d=0.35):
 
 
 def scaled(c, x, y, k):
+    k = max(0.001, k)      # 0だと描く処理が止まる
     c.translate(x, y); c.scale(k, k); c.translate(-x, -y)
 
 
