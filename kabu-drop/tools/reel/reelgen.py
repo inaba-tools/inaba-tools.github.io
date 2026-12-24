@@ -155,7 +155,7 @@ def compare(ev, heads, notes_lines, cta_a):
             cta(c, t, 1300, cta_a, "で無料")
         return s
 
-    return static, frame, {'mus': 'music/funk/make-money.mp3', 'st': 8.7, 'sfx': [(RT.COIN, 0.05, 1.3), (RT.COIN, HOOK + SPLIT0, 1.2), (RT.STAMP_S, HOOK + STAMP, 1.0), (RT.REG, HOOK + OUT1, 1.0)]}, 0, 0.5
+    return static, frame, {'sfx': [(RT.COIN, 0.05, 1.3), (RT.COIN, HOOK + SPLIT0, 1.2), (RT.STAMP_S, HOOK + STAMP, 1.0), (RT.REG, HOOK + OUT1, 1.0)]}, 0, 0.5
 
 
 # ------------------------------------------------------------ 型2：分売の積み上げ（v7の分売版を、記録が増えても使えるように）
@@ -234,7 +234,7 @@ def stack(rows, year):
 
     ticks = [round(CH0 + (CH1 - CH0) * i / 8, 2) for i in range(8)]
     info = {'n': n, 'w': w, 'l': l, 'tot': tot, 'avg': avg, 'worst': worst, 'avg_cost': avg_cost}
-    return static, frame, ("music/upbeat/happy-dance.mp3", 8.481, ticks), CH1 + 0.25, 0.4, info
+    return static, frame, {'sfx': [(RT.COIN, 0.05, 1.0)] + [(RT.UP, x, .4) for x in ticks] + [(RT.REG, CH1, 1.0)]}, 0, 0.4, info
 
 
 # ------------------------------------------------------------ 型3：これからの予定（新しい型）
@@ -281,7 +281,7 @@ def plan(rows):
         return s
 
     ticks = [round(0.4 + i * 0.35, 2) for i in range(len(rows))]
-    return static, frame, ("music/upbeat/happy-dance.mp3", 8.481, ticks), 0.4 + len(rows) * 0.35 + 0.3, 2.5
+    return static, frame, {'sfx': [(RT.STAMP_S, x, .8) for x in ticks] + [(RT.REG, 0.4 + len(rows) * 0.35, .8)]}, 0, 2.5
 
 
 # ------------------------------------------------------------ 何を作るか
@@ -329,9 +329,7 @@ TAIL = ("\n\n上がりそうかと日程は、KABU DROP（無料）で見られ�
 TAIL_S = ("\n\n今の抽選と日程は、KABU DROP（無料）で見られます。プロフィールのリンクからどうぞ。\n分からないことはコメントで聞いてください。返信します。\n\n"
           "※抽選なので当たるとは限りません。当たって買った後は、下がることもあります。特定の銘柄を勧めるものではありません。\n\n" + TAGS)
 FOOT = ("※KABU DROPの記録。100株・最初の値段で売った場合。手数料・税金は除く。", "買えるとは限りません。下がることもあります。特定の銘柄を勧めるものではありません。")
-CLIPS = {'flash': ['bouncing.mp3', 'pixel-party.mp3', 'make-funk.mp3'], 'drop': ['drama.mp3', 'game-over-1.mp3'], 'picks': ['back-in-the-80s.mp3'], 'kuji': ['coins.mp3'],
-         'quiz': ['sunny-afternoon.mp3', 'pixel-party.mp3'], 'talk': ['love-love-love.mp3', 'bouncing.mp3'], 'maru': ['eat.mp3', 'make-funk.mp3'],
-         'rank': ['legends.mp3'], 'ladder': ['earth.mp3'], 'months': ['retro-synths.mp3']}
+NEW = ('flash', 'drop', 'picks', 'kuji', 'quiz', 'talk', 'maru', 'rank', 'ladder', 'months')     # reeltypes.py の型
 
 
 # 会話の型の題材（決まった仕組みの話だけ。会社名・断定・もうかる話は書かない）。kは質問するカブコ、oは答えるカブオ
@@ -351,8 +349,38 @@ MARUS = [
 
 
 def sound(kind, sfx, n):
-    L = CLIPS[kind]
-    return {'mus': 'clips/' + L[n % len(L)], 'st': 0, 'sfx': sfx}
+    return {'sfx': sfx}
+
+
+SEQ = os.path.join(OUTM, 'sound_seq.json')
+
+
+def turn(folder, i):
+    """フォルダの音を、ぜんぶ使い切るまで同じ物を出さない順番で選ぶ。i＝そのフォルダを使った回数。
+    周ごとに並びを変え、前の周の終わり3つは次の周の始め3つに出さない"""
+    L = sorted(os.listdir(os.path.join(ALV, folder)))
+    prev = []
+    for q in range(i // len(L) + 1):
+        rnd = random.Random(f'{folder}{q}')
+        while True:
+            o = L[:]; rnd.shuffle(o)
+            if not set(o[:3]) & set(prev[-3:]):
+                break
+        prev = o
+    return folder + '/' + o[i % len(L)]
+
+
+def mix(kind, mus, cnt):
+    """曲と効果音を動画ごとに変える（2026-12-24：毎回同じ音だったため）。cnt＝フォルダごとの使った回数。
+    効果音は役ごと（お金・決まった時・はんこ など）に別々の順番で回す。1本の中では同じ役は同じ音"""
+    got = {}
+
+    def use(f):
+        if f not in got:
+            got[f] = turn(f, cnt.get(f, 0)); cnt[f] = cnt.get(f, 0) + 1
+        return got[f]
+    return {'mus': use('bgm/dark' if kind == 'drop' else 'bgm/bright'), 'st': 0,
+            'sfx': [(use('se/' + role[1:]), at, round(vol * .75, 2)) for role, at, vol in mus['sfx']]}
 
 
 def make_new(kind, ev, S, sokuho, n):
@@ -434,7 +462,7 @@ def make_new(kind, ev, S, sokuho, n):
 
 
 def make(kind, ev=None, rows=None, S=None, D=None, sokuho=False, n=0):
-    if kind in CLIPS:
+    if kind in NEW:
         return make_new(kind, ev, S, sokuho, n)
     ds = (D or datetime.now(kdstats.JST).date()).strftime('%Y/%m/%d')
     if kind in ('compare', 'history', 'sokuho'):
@@ -596,6 +624,7 @@ def main():
     S = kdstats.stats()
     E = kdstats.events(today=today, back=4, ahead=10)
     used = load_used()
+    cnt = json.load(open(SEQ)) if os.path.exists(SEQ) else {}     # 音をどこまで使ったか
     os.makedirs(OUTV, exist_ok=True); os.makedirs(OUTM, exist_ok=True)
     made = []
     for k in (1, 2):
@@ -607,19 +636,22 @@ def main():
             name = f"{D.strftime('%Y%m%d')}_{job['hour']:02d}"
             st, fr, mus, mend, thumb, cap = make(job['kind'], ev=job.get('ev'), rows=job.get('rows'), S=S, D=D,
                                                  sokuho=job.get('sokuho', False), n=D.toordinal() // 2)
+            mus = mix(job['kind'], mus, cnt)
             if '--snap' in sys.argv:
                 render(name, st, fr, mus, mend, [0.0, 1.0, thumb, 7.5], out=os.path.join(ROOT, 'tmp_snaps'))
                 continue
             render(name, st, fr, mus, mend, None, out=OUTV)
             evid = job.get('key') or (job.get('ev') or {}).get('id')
             old.append({'hour': job['hour'], 'kind': job['kind'], 'key': name, 'url': URL + name + '.mp4',
-                        'thumb_ms': int(thumb * 1000), 'caption': cap, 'ev': evid})
+                        'thumb_ms': int(thumb * 1000), 'caption': cap, 'ev': evid,
+                        'bgm': os.path.basename(mus['mus'])})
             used[evid] = D.strftime('%Y/%m/%d')
             made.append(name)
         if '--snap' not in sys.argv:
             old.sort(key=lambda m: m['hour'])
             json.dump(old, open(mp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if '--snap' not in sys.argv:
+        json.dump(cnt, open(SEQ, 'w'))
         json.dump(used, open(USED, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('作った：', made)
 

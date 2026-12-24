@@ -1,6 +1,6 @@
 """カブドロ リールの新しい型（2026-12-24）。同じ見た目の連投をやめるために、背景・動き・音を型ごとに変える。
 どの型も：最初のコマから結果の金額を出す／8秒の最後まで動かす／文字は y=250〜1520（Instagramの上下のボタンと一覧の切り抜きに隠れない所）。
-音は辞書で返す：{'mus': 曲, 'st': 開始秒, 'sfx': [(ファイル, 秒, 音量)]}（すべてCC0：alvana-audio）
+効果音は役の名前（@coin など）で返す：[(役, 秒, 音量)]。どの音を使うかは reelgen.mix が動画ごとに変える（すべてCC0：alvana-audio）
 """
 import math
 from reelkit import *  # noqa
@@ -8,12 +8,12 @@ from reelkit import cairo
 
 SX0, SX1 = 60, 960          # 右はしは Instagram のボタンがあるので空ける
 MX = (SX0 + SX1) / 2
-COIN = 'sfx/money/handle-coins-2.wav'
-REG = 'sfx/money/cash-register.wav'
-STAMP_S = 'sfx/impact/classic-stamp.wav'
-THUD = 'sfx/impact/classic-thud.wav'
-DOWN = 'sfx/game/high-down.wav'
-UP = 'sfx/game/high-up.wav'
+COIN = '@coin'
+REG = '@fin'
+STAMP_S = '@stamp'
+THUD = '@thud'
+DOWN = '@low'
+UP = '@tick'
 BLUE = (0.12, 0.33, 0.72)
 
 
@@ -306,7 +306,7 @@ def quiz(ev, foot=()):
             if up: coins(c, MX, 1000, t, ANS)
         band(c, t, "次の予想は"); small(c, foot, (.88, .85, 1))
         return s
-    return (lambda: grad((.36, .16, .62), (.14, .05, .30))), frame, [('sfx/game/two-tone-1.wav', a, .6) for a in (0, 1.6, 2.6, 3.6)] + [(REG if up else DOWN, ANS, 1.0 if up else .7)], 1.0
+    return (lambda: grad((.36, .16, .62), (.14, .05, .30))), frame, [('@ask', a, .6) for a in (0, 1.6, 2.6, 3.6)] + [(REG if up else DOWN, ANS, 1.0 if up else .7)], 1.0
 
 
 # ------------------------------------------------------------ 会話（カブコが聞いて、カブオが答える）
@@ -344,7 +344,7 @@ def talk(title, lines, foot=()):
             y += h + 24
         band(c, t, "くわしくは"); small(c, foot, (.16, .25, .36))
         return s
-    return (lambda: grad((.60, .84, .98), (.36, .66, .93))), frame, [('sfx/game/pep-sound-1.wav' if w == 'k' else 'sfx/game/pep-sound-2.wav', T[i], .5) for i, (w, _) in enumerate(lines)], 6.6
+    return (lambda: grad((.60, .84, .98), (.36, .66, .93))), frame, [('@tick' if w == 'k' else '@talk', T[i], .5) for i, (w, _) in enumerate(lines)], 6.6
 
 
 # ------------------------------------------------------------ 〇×（3問）
@@ -383,7 +383,7 @@ def maru(qs, foot=()):
             rrect(c, SX0 + 40, 1180, max(50, (SX1 - SX0 - 80) * (1 - u / 1.45)), 50, 25); c.set_source_rgb(.96, .62, .10); c.fill(); c.restore()
         band(c, t, "今の抽選は"); small(c, foot, (.90, 1, .95))
         return s
-    return (lambda: grad((.05, .62, .50), (.02, .36, .36))), frame, [x for i in range(3) for x in (('sfx/game/two-tone-1.wav', i * D, .5), (UP, i * D + 1.45, .5))], 0.7
+    return (lambda: grad((.05, .62, .50), (.02, .36, .36))), frame, [x for i in range(3) for x in (('@ask', i * D, .5), (UP, i * D + 1.45, .5))], 0.7
 
 
 # ------------------------------------------------------------ 順位（5位から1位へ。1位は最後）
@@ -481,4 +481,4 @@ def months(year, vals, foot=()):
             c.restore()
         band(c, t, "次の分売は"); small(c, foot, (.90, .97, 1))
         return s
-    return (lambda: grad((.10, .62, .78), (.04, .34, .56))), frame, [(COIN, .05, 1.0)] + [('sfx/game/pep-sound-1.wav', T0 + i * DT, .35) for i in range(n)] + [(REG, T0 + n * DT, 1.0)], 6.8
+    return (lambda: grad((.10, .62, .78), (.04, .34, .56))), frame, [(COIN, .05, 1.0)] + [('@tick', T0 + i * DT, .35) for i in range(n)] + [(REG, T0 + n * DT, 1.0)], 6.8
