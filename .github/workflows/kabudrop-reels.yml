@@ -3,8 +3,9 @@ name: kabudrop reels
 # 明日・明後日のリール（1日4本：8・12・17・21時台）を作る。Apps Script（カブドロGemini補充.gs）が20時台に読んで、Instagramに下書きで入れる。
 # 作るのは kabu-drop/tools/reel/reelgen.py。数字は kdstats.py の1か所だけ。曲と効果音は CC0（alvana-audio）。
 on:
-  schedule:
-    - cron: '40 9 * * *'
+  # 2026-12-26 停止中（リールは作り直すまで出さない）。再開する時は次の2行の # を外す
+  # schedule:
+  #   - cron: '40 9 * * *'
   workflow_dispatch:
 permissions:
   contents: write
