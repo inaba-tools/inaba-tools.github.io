@@ -424,6 +424,49 @@ def _next_weekday(ymd):
         d += dt.timedelta(days=1)
     return d.strftime('%Y/%m/%d')
 
+KANJI = {}
+
+
+def ik_kanji(lines):
+    # 幹事証券の一覧（主幹事と、扱いが発表されている会社）。割当の数字は使わない
+    try:
+        a = next(i for i, x in enumerate(lines) if x.startswith('幹事証券リスト'))
+    except StopIteration:
+        return None
+    lead, names, buf, role = [], [], '', ''
+    i = a + 1
+    while i < len(lines) and i < a + 400:
+        x = lines[i]
+        i += 1
+        if x in ('証券会社名', '割当率', '割当株数', '当選本数', '完全抽選本数', '（予想）') or re.search(r'^[-\d.,]+(株|本)$', x):
+            continue
+        if x in ('主幹事', '共同主幹事', '副幹事', '幹事'):
+            role = x
+            continue
+        if re.search(r'^[-\d.]+[％%]$', x):
+            n = buf.strip()
+            buf = ''
+            if '証券' in n or '證券' in n or n == 'DMM 株':
+                names.append(n)
+                if role in ('主幹事', '共同主幹事'):
+                    lead.append(n)
+            continue
+        if x.startswith('※') or x.startswith('・') or '株主構成' in x:
+            break
+        if len(x) > 24:
+            break
+        buf += x
+    add = []
+    for j in range(i - 1, min(len(lines) - 2, i + 60)):
+        if '株主構成' in lines[j]:
+            break
+        # 「・その他、」「○○証券」「から申し込み可能となりました。」の並び
+        if lines[j].startswith('・その他') and '申し込み可能' in lines[j + 2]:
+            add.append(lines[j + 1])
+    if not names:
+        return None
+    return {'lead': lead, 'list': names, 'add': [x for x in dict.fromkeys(add) if x not in names]}
+
 
 def ipokiso_one(url):
     lines = _ik_text(get(url).decode('utf-8', 'ignore'))
@@ -435,6 +478,9 @@ def ipokiso_one(url):
     if not m:
         return None
     name, code = re.sub(r'\[.*?\]', '', m.group(1)).strip(), m.group(2)
+    k = ik_kanji(lines)
+    if k:
+        KANJI[code] = k
     lst = _ik_after(lines, '上場日')
     ml = re.search(r'(\d{4})年(\d{1,2})月(\d{1,2})日', lst)
     if not ml:
@@ -494,6 +540,10 @@ def fill_ipo_from_ipokiso():
         added.append(it['code'])
     if added:
         save('ipo.json', ipos)
+    if KANJI:
+        old = load('kanji.json', {})
+        old.update(KANJI)
+        save('kanji.json', old)
     print('ipokiso added', added)
 
 

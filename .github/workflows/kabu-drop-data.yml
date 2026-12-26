@@ -30,7 +30,7 @@ jobs:
         run: |
           git config user.name "kabu-drop-bot"
           git config user.email "noreply@anthropic.com"
-          git add kabu-drop/data kabu-drop/ipo kabu-drop/sitemap.xml
+          git add kabu-drop/data kabu-drop/ipo kabu-drop/bunbai kabu-drop/sitemap.xml kabu-drop/sitemap-pages.xml
           git diff --cached --quiet && exit 0
           git commit -m "kabu-drop: 通知の記録・銘柄ページ"
           for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done

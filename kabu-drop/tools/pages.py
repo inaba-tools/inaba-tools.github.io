@@ -1,8 +1,12 @@
 # KABU DROP：IPOの銘柄ごとのページ（検索から来てもらうための静的ページ）を作る
 # 入力：kabu-data/ipo_hist.json（過去も含む全IPO）・ipo.json（今の一覧）・ipo_first.json（初値）
-# 出力：kabu-drop/ipo/<コード>.html・kabu-drop/ipo/index.html・kabu-drop/sitemap.xml
+# 　　　yoso.json（判断の元にする予想）・kanji.json（扱う証券会社）・bunbai.json（立会外分売）
+# 出力：kabu-drop/ipo/<コード>.html・kabu-drop/ipo/index.html・kabu-drop/bunbai/index.html・kabu-drop/sitemap.xml（sitemap-pages.xml も同じ中身）
 # GitHub Actions（kabu-drop data）で kabu-data の更新のあとに毎回動く。外のサイトには触らない
-import json, os, html, re, datetime, unicodedata
+import json, os, sys, html, re, datetime, unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kdstats import judge_word, stats
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, 'kabu-data')
@@ -85,6 +89,8 @@ for x in load('ipo.json', []):
     if isinstance(x, dict) and code_ok(x.get('code')):
         hist[x['code']] = x
 first = load('ipo_first.json', {})
+yoso = load('yoso.json', {})
+kanji = load('kanji.json', {})
 PR_EXTRA = ('iwaicosmo',)  # おすすめ(rec)ではないが紹介枠に出す会社
 try:
     with open(os.path.join(ROOT, 'kabu-drop', 'data', 'brokers.json'), encoding='utf-8') as _f:
@@ -115,6 +121,8 @@ for code, x in hist.items():
         'list': pd(x.get('data18')),
         'unit': unit,
         'open': fopen,
+        'raw': x,
+        'kj': kanji.get(code) or {},
     }
     if price and fopen:
         it['diff'] = (fopen - price) * unit
@@ -180,6 +188,9 @@ h1{font-size:20px;line-height:1.35;margin:6px 16px 2px;font-weight:800}
 .box{margin:8px 12px 0;background:var(--card);border-radius:16px;padding:11px 12px}
 .box .q{font-size:11.5px;color:var(--mute)}
 .box p{margin:2px 0 0;font-size:13px;color:var(--sub)}
+.box p.vd{font-size:19px;font-weight:900;color:var(--ink)}
+.box p.s{font-size:11.5px;color:var(--mute)}
+.box p a{text-decoration:underline}
 .box .lk{display:inline-block;margin-top:4px;font-size:12px;color:var(--mute);text-decoration:underline}
 details{margin:8px 12px 0;background:var(--card);border-radius:14px;padding:0 14px}
 summary{list-style:none;cursor:pointer;font-size:14px;font-weight:800;padding:11px 0;display:flex;justify-content:space-between;align-items:center}
@@ -203,6 +214,9 @@ details[open] summary:after{content:"－"}
 .list{padding-bottom:4px}
 .list a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px}
 .sec .list a:first-child{border-top:0}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
+.list .rw:first-child{border-top:0}
+.rw small{font-size:11.5px;color:var(--mute)}
 .list .r{font-size:12px;color:var(--mute);white-space:nowrap}
 .list .gv{font-weight:800;color:var(--g)}.list .rv{font-weight:800;color:var(--r)}.list .bv{font-weight:800;color:var(--b)}
 .sec{margin:8px 12px 0;background:var(--card);border-radius:16px;padding:11px 14px 4px}
@@ -381,6 +395,75 @@ def tiles(i):
     return '<div class="g">' + big + money_t + second + '</div>'
 
 
+SRC = '<a href="https://96ut.com/ipo/yoso.php" rel="nofollow noopener" target="_blank">96ut.com</a>'
+
+
+def verdict(i):
+    # KABU DROPの判断（アプリの画面・SNSの数え方と同じ judge_word を使う）
+    y = yoso.get(i['code'])
+    if not y:
+        return None
+    k = judge_word(i['raw'], y)[0]
+    early = not (y.get('last') or y.get('bb'))
+    return k, early
+
+
+def verdict_box(i):
+    v = verdict(i)
+    if not v:
+        return ''
+    k, early = v
+    if listed(i):
+        d = i.get('diff')
+        if d is None or k == 'wait':
+            return ''
+        up = d > 0.5
+        hit = (k == 'all') == up
+        word = '申し込む' if k == 'all' else '見送り'
+        res = '上がった' if up else ('下がった' if d < -0.5 else '変わらなかった')
+        return ('<div class="box"><div class="q">KABU DROPの判断は当たった？</div>'
+                f'<p class="vd">「{word}」→ {res}<span class="chip">{"当たり" if hit else "外れ"}</span></p>'
+                f'<p>予想は外れることもあります。<br>元にした予想：{SRC}</p></div>\n')
+    if k == 'wait':
+        t, n = '予想待ち', '予想が出たら、ここに判断を出します。'
+    elif k == 'all':
+        t, n = '申し込む', '買う値段より上がる予想で、人気の評価も高めです。'
+    else:
+        t, n = '見送り寄り', '人気の評価か予想の値段が、「申し込む」の基準に届いていません。'
+    if early and k != 'wait':
+        t = '今のところ' + t
+        n += '<br>まだ予想が少ないので、変わることがあります。'
+    return (f'<div class="box"><div class="q">申し込む？見送る？（KABU DROPの判断）</div><p class="vd">{t}</p>'
+            f'<p>{n}<br>予想は外れることもあります。<br>元にした予想：{SRC}</p></div>\n')
+
+
+def handled(i):
+    # この株を扱うと発表された証券会社（主幹事を先に）
+    kj = i['kj']
+    return list(dict.fromkeys((kj.get('lead') or []) + (kj.get('list') or []) + (kj.get('add') or [])))
+
+
+def kanji_box(i):
+    hs = handled(i)
+    if not hs:
+        return ''
+    lead = kj_names(i['kj'].get('lead') or [])
+    rest = [h for h in hs if h not in (i['kj'].get('lead') or [])]
+    h = f'<div class="box"><div class="q">{"どこで申し込めた？" if listed(i) else "どこで申し込める？"}</div>'
+    if lead:
+        h += f'<p><b>{lead}</b>（主幹事＝いちばん多く配る会社）</p>'
+    if rest:
+        h += f'<p>{kj_names(rest)}</p>'
+    h += '<p class="s">ネットでは申し込めない会社もあります。'
+    if not listed(i):
+        h += '<br>扱う会社は、あとから増えることがあります。'
+    return h + '</p></div>\n'
+
+
+def kj_names(a):
+    return '、'.join(e(x) for x in a)
+
+
 def biz_text(s):
     s = s.strip()
     if s and not s.endswith('。'):
@@ -392,12 +475,26 @@ def pr_box(i):
     # 抽選に申し込むための証券口座（紹介リンク。どの株を扱うかは各社で確認）
     if not BROKERS:
         return ''
-    head = '次のIPOの抽選に申し込むなら' if listed(i) else 'IPOの抽選には証券口座が要る'
-    h = f'<div class="pr"><div class="q">{head}<i>PR</i></div>'
-    for b in BROKERS:
-        h += (f'<a href="{e(b["aff"])}" target="_blank" rel="nofollow noopener sponsored">'
-              f'<div><b>{e(b["name"])}</b><span>{e(b.get("feat", ""))}</span></div><em>口座を作る ›</em></a>')
-    h += '<div class="nt">口座を作るのはタダ。<br>この株をどの証券会社が扱うかは、各社の画面で確かめてください。</div></div>\n'
+    hs = handled(i)
+    ok = [b for b in BROKERS if b['name'] in hs]
+    if listed(i) or not hs:
+        groups = [('次のIPOの抽選に申し込むなら' if listed(i) else 'IPOの抽選には証券口座が要る', BROKERS)]
+    elif ok:
+        groups = [('この株の抽選に申し込める証券口座', ok)]
+    else:
+        groups = [('ほかのIPOの抽選で使える証券口座', BROKERS)]
+    h = ''
+    for hd, bs in groups:
+        h += f'<div class="pr"><div class="q">{hd}<i>PR</i></div>'
+        for b in bs:
+            h += (f'<a href="{e(b["aff"])}" target="_blank" rel="nofollow noopener sponsored">'
+                  f'<div><b>{e(b["name"])}</b><span>{e(b.get("feat", ""))}</span></div><em>口座を作る ›</em></a>')
+        nt = '口座を作るのはタダ。<br>'
+        if not listed(i) and hs and not ok:
+            nt += 'この株を扱うかは、まだ発表されていません。'
+        else:
+            nt += 'この株を扱うかは、申し込む前に各社の画面で確かめてください。' if not listed(i) else 'どの株を扱うかは、各社の画面で確かめてください。'
+        h += f'<div class="nt">{nt}</div></div>\n'
     return h
 
 
@@ -406,7 +503,10 @@ def stock_page(i):
     sn = short(name)
     url = f'{BASE}ipo/{code}.html'
     st = status(i)
-    title = f'{sn}（{code}）のIPO｜抽選日程・当たったら必要なお金・初値の結果｜KABU DROP'
+    if listed(i):
+        title = f'{sn}（{code}）のIPOの初値と結果｜抽選日程・申し込めた証券会社｜KABU DROP'
+    else:
+        title = f'{sn}（{code}）のIPOは申し込む？抽選日程・証券会社・必要なお金｜KABU DROP'
     need, est = need_money(i)
     parts = [f'{sn}（{code}）のIPOの抽選の申込期間・抽選日・上場日']
     if i.get('open') is not None and i['price']:
@@ -423,6 +523,11 @@ def stock_page(i):
     if need:
         faq.append((f'{sq}のIPOに当たったらいくら必要？',
                     f'{man(need)}{"くらい" if est else ""}です（{i["unit"]:,}株）。お金を払うのは当たった人だけです。'))
+    hs = handled(i)
+    if hs:
+        ld_ = i['kj'].get('lead') or []
+        faq.append((f'{sq}のIPOはどの証券会社で申し込める？',
+                    (f'主幹事は{"、".join(ld_)}です。' if ld_ else '') + f'扱うと発表されているのは{"、".join(hs)}です。ネットでは申し込めない会社もあります。'))
     if i['list']:
         faq.append((f'{sq}の上場日はいつ？', f'{ymd(i["list"])}です{"（" + i["mkt"] + "）" if i["mkt"] else ""}。'))
     if i.get('open') is not None and i['price']:
@@ -452,6 +557,9 @@ def stock_page(i):
     mk = f'{e(i["mkt"])}・' if i['mkt'] else ''
     h += f'<h1>{q(name)}のIPO</h1><div class="meta">{mk}{md(i["list"])}上場{chip}</div>\n'
     h += prog(i) + '\n' + tiles(i) + '\n'
+    h += verdict_box(i)
+    if not listed(i):
+        h += kanji_box(i) + pr_box(i)
 
     if i['biz']:
         h += f'<div class="box"><div class="q">どんな会社？</div><p>{br(biz_text(i["biz"]))}</p>'
@@ -459,7 +567,8 @@ def stock_page(i):
             h += f'<a class="lk" href="{e(i["site"])}" rel="nofollow noopener" target="_blank">会社のサイトを見る</a>'
         h += '</div>\n'
 
-    h += pr_box(i)
+    if listed(i):
+        h += kanji_box(i) + pr_box(i)
     if faq:
         h += '<details><summary>よくある質問</summary>'
         for qq, aa in faq:
@@ -468,6 +577,7 @@ def stock_page(i):
 
     h += '<a class="btn" href="../">これから抽選がある株を見る</a>\n'
     h += '<a class="sub" href="week.html">今週申し込めるIPOの一覧 ›</a>\n'
+    h += '<a class="sub" href="../bunbai/">立会外分売の予定と結果 ›</a>\n'
     others = [o for o in items if o['code'] != code and status(o) != '上場済み'][:3]
     others += [o for o in items if o['code'] != code and status(o) == '上場済み'][:6 - len(others)]
     if others:
@@ -523,6 +633,7 @@ def index_page():
         h += '</div></div>\n'
     h += '<a class="btn" href="../">今日申し込める株をKABU DROPで見る</a>\n'
     h += '<a class="sub" href="week.html">今週申し込めるIPOの一覧 ›</a>\n'
+    h += '<a class="sub" href="../bunbai/">立会外分売の予定と結果 ›</a>\n'
     if done:
         h += '<div class="sec"><h2>上場した株と、当たった人の結果</h2><p class="note">多くの株は100株から買えます。<br>その株数を上場した日の最初の値段で売った場合の差です。</p><div class="list">'
         for i in done:
@@ -607,8 +718,73 @@ def week_page():
     return h
 
 
+def bunbai_page():
+    # 立会外分売：これからの予定と、過去の結果（100株ずつ、その日の最初の値段で売った場合）
+    url = BASE + 'bunbai/'
+    bun = load('bunbai.json', {})
+    b = stats()['bunbai']
+    iso = TODAY.isoformat()
+    plan = sorted([x for x in bun.get('items', []) if x.get('kind') != 'past' and (x.get('end') or x.get('start') or '') >= iso],
+                  key=lambda x: x.get('start') or '')
+    past = sorted([x for x in bun.get('past', []) if x.get('open') and x.get('price')], key=lambda x: x['date'], reverse=True)
+    dd = datetime.date.fromisoformat
+    y = f'{TODAY.year}年'
+    title = f'立会外分売の予定と結果（{y}）｜100株でいくら増えた？｜KABU DROP'
+    desc = (f'立会外分売のこれからの予定と、過去{b["n"]}回の結果（100株を買って、その日の最初の値段で売ったらいくら増減したか）を、'
+            '初めての人にも分かる言葉でまとめています。毎日自動で更新しています。')
+    faq = [('立会外分売って何？', 'すでに上場している株を、前の日の終わりの値段より少し安く買える仕組みです。朝の取引が始まる前に売り出されます。'),
+           ('いつ申し込む？', '証券会社の画面で、行われる日の前の日の夕方から当日の朝8時台までに申し込みます。時間は証券会社で違います。'),
+           ('必ず買える？', '買えないこともあります。申し込みが多いと抽選などになります。買えなければお金は減りません。'),
+           ('必ず得する？', f'いいえ。記録した{b["n"]}回では、増えた日が{b["win"]}回、減った日が{b["lose"]}回でした。いちばん大きい損は{yen(abs(b["max_loss"]))}です。')]
+    ld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "KABU DROP", "item": BASE},
+            {"@type": "ListItem", "position": 2, "name": "立会外分売の予定と結果", "item": url}]},
+        {"@type": "CollectionPage", "name": title, "url": url, "description": desc, "inLanguage": "ja", "dateModified": iso},
+        {"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q1, "acceptedAnswer": {"@type": "Answer", "text": a1}} for q1, a1 in faq]}]}
+
+    def res(x):
+        d = (x['open'] - x['price']) * (x.get('unit') or 100)
+        c = 'gv' if d > 0.5 else ('rv' if d < -0.5 else '')
+        t = '±0円' if abs(d) < 0.5 else ('+' if d > 0 else '−') + yen(abs(d))
+        return (f'<div class="rw"><span>{e(short(x["name"]).replace("ョ ン", "ョン"))}（{e(x["code"])}）<br><small>{sd(dd(x["date"]))}・{man(x["price"] * (x.get("unit") or 100))}で買えた</small></span>'
+                f'<span class="r {c}">{t}</span></div>')
+
+    h = head(title, desc, url, ld)
+    h += '<div class="crumb"><a href="../">KABU DROP</a> › 立会外分売の予定と結果</div>\n'
+    h += '<h1>立会外分売の予定と結果</h1><div class="meta">上場している株を、前の日より少し安く買える日・毎日自動で更新</div>\n'
+    if plan:
+        x = plan[0]
+        s0, e0 = dd(x['start']), dd(x.get('end') or x['start'])
+        h += '<div class="g">' + tile('次の立会外分売は？', srng(s0, e0), f'{q(x["name"])}（{e(x["code"])}）', 'big b1', 'dt') + '</div>\n'
+        h += '<div class="sec"><h2>これからの予定</h2><div class="list">'
+        for x in plan:
+            s0, e0 = dd(x['start']), dd(x.get('end') or x['start'])
+            pr = f'{man(x["price"] * (x.get("unit") or 100))}で買える' if x.get('price') else '値段は前の日の夕方に決まる'
+            h += f'<div class="rw"><span>{e(short(x["name"]))}（{e(x["code"])}）<br><small>{pr}</small></span><span class="r bv">{srng(s0, e0)}</span></div>'
+        h += '</div></div>\n'
+    else:
+        h += '<div class="g">' + tile('次の立会外分売は？', '発表待ち', '新しい予定が発表されたら、ここに出します。', 'big y1', 'dt') + '</div>\n'
+    h += ('<div class="g">' + tile('増えた日は？', f'{b["win"]}回 / {b["n"]}回', f'{b["period"]}・減った日は{b["lose"]}回') +
+          tile('1回の平均は？', f'{"+" if b["avg"] >= 0 else "−"}{yen(abs(b["avg"]))}', f'いちばん大きい損は−{yen(abs(b["max_loss"]))}') + '</div>\n')
+    h += '<div class="sec"><h2>過去の結果</h2><p class="note">100株を買って、その日の最初の値段で売った場合の差です。<br>手数料と税金は入れていません。</p><div class="list">'
+    h += ''.join(res(x) for x in past[:8]) + '</div></div>\n'
+    if len(past) > 8:
+        h += f'<details><summary>それより前の{len(past) - 8}回</summary><div class="list">' + ''.join(res(x) for x in past[8:]) + '</div></details>\n'
+    ma = [x for x in BROKERS if x.get('id') == 'matsui']
+    if ma:
+        m = ma[0]
+        h += (f'<div class="pr"><div class="q">立会外分売に申し込める証券口座<i>PR</i></div><a href="{e(m["aff"])}" target="_blank" rel="nofollow noopener sponsored">'
+              f'<div><b>{e(m["name"])}</b><span>行われる日の朝8:30まで申し込める</span></div><em>口座を作る ›</em></a>'
+              '<div class="nt">口座を作るのはタダ。<br>どの株を扱うかは、松井証券の画面で確かめてください。</div></div>\n')
+    h += '<details><summary>よくある質問</summary>' + ''.join(f'<div class="qa"><b>{e(q1)}</b><span>{e(a1)}</span></div>' for q1, a1 in faq) + '</details>\n'
+    h += '<a class="btn" href="../">KABU DROPで毎日の申し込みを見る</a>\n<a class="sub" href="../ipo/">IPO日程一覧 ›</a>\n'
+    return h + FOOT
+
+
 def sitemap():
-    urls = [(BASE, TODAY, 'daily', '1.0'), (BASE + 'ipo/', TODAY, 'daily', '0.9'), (BASE + 'ipo/week.html', TODAY, 'daily', '0.9'), (BASE + 'start.html', datetime.date(2026, 12, 22), 'monthly', '0.8')]
+    urls = [(BASE, TODAY, 'daily', '1.0'), (BASE + 'ipo/', TODAY, 'daily', '0.9'), (BASE + 'ipo/week.html', TODAY, 'daily', '0.9'), (BASE + 'bunbai/', TODAY, 'daily', '0.9'), (BASE + 'start.html', datetime.date(2026, 12, 22), 'monthly', '0.8')]
     for i in items:
         last = modified(i)
         urls.append((f'{BASE}ipo/{i["code"]}.html', last, 'daily' if status(i) != '上場済み' else 'monthly', '0.7'))
@@ -639,5 +815,8 @@ if __name__ == '__main__':
     keep.add('index.html')
     write(os.path.join(OUT, 'week.html'), week_page())
     write(os.path.join(OUT, 'index.html'), index_page())
-    write(os.path.join(ROOT, 'kabu-drop', 'sitemap.xml'), sitemap())
+    os.makedirs(os.path.join(ROOT, 'kabu-drop', 'bunbai'), exist_ok=True)
+    write(os.path.join(ROOT, 'kabu-drop', 'bunbai', 'index.html'), bunbai_page())
+    for fn in ('sitemap.xml', 'sitemap-pages.xml'):
+        write(os.path.join(ROOT, 'kabu-drop', fn), sitemap())
     print(f'銘柄ページ {len(items)} 件を作成')
