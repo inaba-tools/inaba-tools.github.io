@@ -127,8 +127,8 @@ def judge_word(h, y):
     if not p or not base:
         return 'wait', '予想待ち'
     if pick(h, y):
-        return 'all', '申し込む（上がる予想）'
-    return 'skip', '見送り寄り（上がりにくい予想）'
+        return 'all', '申し込む（上がると見た）'
+    return 'skip', '見送り寄り（上がりにくいと見た）'
 
 
 def events(today=None, back=3, ahead=10):
@@ -214,7 +214,7 @@ def facts(s=None):
 
     I, B = s['ipo'], s['bunbai']
     sel, non = I['sel'], I['non']
-    add(f"【IPO・KABU DROPで選んだ株の結果】{I['period']}に上場した{I['n']}社を、KABU DROPの予想で「申し込む」と選んだ{sel['n']}社と、"
+    add(f"【IPO・KABU DROPで選んだ株の結果】{I['period']}に上場した{I['n']}社を、KABU DROPの判断で「申し込む」と選んだ{sel['n']}社と、"
         f"選ばなかった{non['n']}社に分けた。100株ずつ当たって上場した日の最初の値段（初値）で売った場合（手数料・税金は除く）："
         f"選んだ{sel['n']}社は{sel['up']}社が上がり、合計{yen(sel['sum'])}。選ばなかった{non['n']}社で上がったのは{non['up']}社だけ、合計{yen(non['sum'])}",
         [I['n'], sel['n'], sel['up'], sel['sum'], non['n'], non['up'], non['sum']])

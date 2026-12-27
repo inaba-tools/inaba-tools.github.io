@@ -275,7 +275,7 @@ def plan(rows):
         hop = abs(math.sin(t * 6)) * 12
         kabu(c, W / 2, 1160 - hop, 40, "smile")
         notes(c, ["※100株の金額は公開価格（決まる前は仮の値段の上限）や分売の値段から。抽選なので当たるとは限りません。",
-                  "KABU DROPの判断は予想。下がることもあります。特定の銘柄を勧めるものではありません。"], 1220)
+                  "KABU DROPの判断は外れることも。下がることもあります。特定の銘柄を勧めるものではありません。"], 1220)
         if t > 0.6:
             cta(c, t, 1300, "締め切りと予想は", "で無料")
         return s
@@ -404,7 +404,7 @@ def make_new(kind, ev, S, sokuho, n):
         elif ev.get('sel'):
             mid, stamp = ("KABU DROPで選んだ株でも", "下がる日はある"), None
         else:
-            mid, stamp = ("KABU DROPの予想は、上場の前から", "「見送り寄り」だった"), "見送り"
+            mid, stamp = ("KABU DROPの判断は、上場の前から", "「見送り寄り」だった"), "見送り"
         st, fr, sfx, th = RT.drop(title, ev, mid, stamp, "上がりそうかは" if ipo else "次の分売は", FOOT)
         cap = (f"{'昨日' if sokuho else ''}{md(ev['date'])}の{ev['kind']}は、100株{man(ev['cost'])}がその日の最初の値段で{man(ev['sold'])}。{yen(ev['gain'])}、下がりました。\n\n"
                + ("買えなかった人のお金は、そのまま戻っています。" if not ipo else
@@ -449,7 +449,7 @@ def make_new(kind, ev, S, sokuho, n):
     elif kind == 'picks':
         i = S['ipo']
         st, fr, sfx, th = RT.picks(i['rows'], i['period'], FOOT)
-        cap = (f"{i['period']}に上場した{i['n']}社を、KABU DROPの予想で「申し込む」と選んだ{i['sel']['n']}社と、選ばなかった{i['non']['n']}社に分けました。\n\n"
+        cap = (f"{i['period']}に上場した{i['n']}社を、KABU DROPの判断で「申し込む」と選んだ{i['sel']['n']}社と、選ばなかった{i['non']['n']}社に分けました。\n\n"
                f"選んだ{i['sel']['n']}社：{i['sel']['up']}社が上がって、合計{yen(i['sel']['sum'])}\n選ばなかった{i['non']['n']}社：上がったのは{i['non']['up']}社で、合計{yen(i['non']['sum'])}\n\n"
                "100株ずつ当たって、上場した日の最初の値段で売った場合の計算です。これからも同じとは限りません。")
     else:
@@ -508,8 +508,8 @@ def make(kind, ev=None, rows=None, S=None, D=None, sokuho=False, n=0):
         st, fr, mus, mend, thumb = plan(rs)
         lines = [f"・{r['kind']} {r['when']}：100株で{r['money']}（{r['judge']}）" for r in rs]
         cap = ("これからの株の抽選と分売の予定をまとめたよ。\n" + '\n'.join(lines) +
-               "\n\nIPOの抽選は、外れたら申し込んだお金はそのまま戻ります。KABU DROPの判断は予想なので、下がることもあります。\n\n"
-               "締め切りと予想は、KABU DROP（無料）で毎日まとめています。プロフィールのリンクからどうぞ。\n"
+               "\n\nIPOの抽選は、外れたら申し込んだお金はそのまま戻ります。KABU DROPの判断は外れることもあり、下がることもあります。\n\n"
+               "締め切りと判断は、KABU DROP（無料）で毎日まとめています。プロフィールのリンクからどうぞ。\n"
                "分からないことはコメントで聞いてください。返信します。\n\n"
                "※100株の金額は公開価格（決まる前は仮の値段の上限）や分売の値段。特定の銘柄を勧めるものではありません。\n\n" + TAGS)
         return st, fr, mus, mend, thumb, cap
