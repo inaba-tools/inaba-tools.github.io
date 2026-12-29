@@ -43,3 +43,4 @@ mainichi.jp##aside:has(> .l-inner-ad)
 dic.pixiv.net###ad_top_touch
 dic.pixiv.net##.left-side-menu-container > div:has([id^="ad-d-sp-footer"])
 tenki.jp##[id^="tenki-ad-"]
+! ナタリー・オリコン・日刊スポーツは、広告を入れ直す仕組み（html-load.com＝Ad-Shield）で打ち消されるので残る。html-load.com を止めるとページが壊れる恐れがあるので止めない
