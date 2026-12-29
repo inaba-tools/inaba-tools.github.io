@@ -1,0 +1,45 @@
+! 日本でよく使われる広告配信専用ドメイン
+! 買い物の手続きやアフィリエイトのリンク先は入れない
+||i-mobile.co.jp^$third-party
+||microad.jp^$third-party
+||microad.net^$third-party
+||fluct.jp^$third-party
+||adingo.jp^$third-party
+||nend.net^$third-party
+||zucks.net^$third-party
+||ad-stir.com^$third-party
+||impact-ad.jp^$third-party
+||logly.co.jp^$third-party
+||popin.cc^$third-party
+||gmossp-sp.jp^$third-party
+||genieesspv.jp^$third-party
+||ladsp.com^$third-party
+||socdm.com^$third-party
+||yads.c.yimg.jp^$third-party
+||im-apps.net^$third-party
+||amoad.com^$third-party
+||fout.jp^$third-party
+||adtdp.com^$third-party
+||ad-generation.jp^$third-party
+||caprofitx.com^$third-party
+||deqwas.net^$third-party
+||rays-counter.com^$third-party
+! 日本のサイトで残る広告と、消した跡の空き（2026-12-29に実際のページで確認）
+news.livedoor.com##.header-billboard
+news.livedoor.com##.ads-google300
+gigazine.net##.sbn:has([id^="div-gpt-ad"])
+kakaku.com##.topSpotArea:has([id^="div-gpt-ad"])
+kakaku.com##.subCtsArea:has([id^="div-gpt-ad"])
+kakaku.com##.subCtsArea:has([id^="logly-lift"])
+oricon.co.jp##.top-inline-banner-wrapper
+oricon.co.jp##.overlay_ad-afs
+natalie.mu##.NA_ad
+nikkansports.com##[id^="adUnit"]
+nikkansports.com###SemiTopAD
+nikkansports.com###SemiTopADtext
+nikkansports.com###MiddleAD
+nikkansports.com###BottomAD
+mainichi.jp##aside:has(> .l-inner-ad)
+dic.pixiv.net###ad_top_touch
+dic.pixiv.net##.left-side-menu-container > div:has([id^="ad-d-sp-footer"])
+tenki.jp##[id^="tenki-ad-"]

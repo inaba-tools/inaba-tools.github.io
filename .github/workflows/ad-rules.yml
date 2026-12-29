@@ -1,0 +1,77 @@
+name: ad rules
+# 広告ブロックのルールを毎日作って、Releases「ad-rules」に置く（リポジトリの履歴には大きなファイルを残さない）
+on:
+  schedule:
+    - cron: '23 18 * * *'   # 日本時間 3:23
+  push:
+    branches: [main]
+    paths: ['ad-rules/**', '.github/workflows/ad-rules.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ad-rules
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      same: ${{ steps.pack.outputs.same }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ad-rules
+          persist-credentials: false
+      - name: リストを取って変換
+        id: pack
+        run: |
+          set -e
+          get() { curl -sfL --retry 3 --retry-delay 20 --retry-all-errors "$1" -o "$2"; }
+          get https://easylist.to/easylist/easylist.txt /tmp/easylist.txt
+          get https://easylist.to/easylist/easyprivacy.txt /tmp/easyprivacy.txt
+          curl -sfL "https://github.com/$GITHUB_REPOSITORY/releases/download/ad-rules/manifest.json" -o /tmp/old.json || rm -f /tmp/old.json
+          python3 ad-rules/pack.py /tmp/easylist.txt /tmp/easyprivacy.txt /tmp/old.json out
+          if [ -f out/same ]; then echo "same=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rules
+          path: out
+          retention-days: 1
+  # Safariの部品で読めるかを確かめる（Macでしか出来ない）
+  check:
+    needs: build
+    if: needs.build.outputs.same != '1'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ad-rules
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: rules
+          path: out
+      - run: swift ad-rules/check.swift out/ads.json out/track.json
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rules
+          path: out
+      - name: 置く（manifestは最後。途中で読まれても、古いルールのまま動く）
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -e
+          gh release view ad-rules >/dev/null 2>&1 || gh release create ad-rules --latest=false --title "ad-rules" \
+            --notes "Safari用の広告ブロックのルール（毎日更新）。EasyList・EasyPrivacy（The EasyList authors, https://easylist.to/）を CC BY-SA 3.0 のもとで変換した物で、同じ許諾です。"
+          gh release upload ad-rules out/ads.json.z out/track.json.z --clobber
+          gh release upload ad-rules out/manifest.json --clobber
