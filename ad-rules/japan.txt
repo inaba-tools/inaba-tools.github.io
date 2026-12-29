@@ -44,3 +44,37 @@ dic.pixiv.net###ad_top_touch
 dic.pixiv.net##.left-side-menu-container > div:has([id^="ad-d-sp-footer"])
 tenki.jp##[id^="tenki-ad-"]
 ! ナタリー・オリコン・日刊スポーツは、広告を入れ直す仕組み（html-load.com＝Ad-Shield）で打ち消されるので残る。html-load.com を止めるとページが壊れる恐れがあるので止めない
+! 広告の枠だけを包む箱（中に文章・写真・リンクが無い時だけ）を、どのサイトでも詰める
+##div:has(> [id^="div-gpt-ad"]):not(:has(p,h1,h2,h3,h4,h5,ul,ol,article,section,form,main,a,img,input,video))
+! 2026-12-29に記事ページまで見て足した分
+bunshun.jp##li.top-sp-underarticle
+bunshun.jp##.sumarry-banner-02-underarticle
+bunshun.jp##.block.recommend:has(> [id^="taboola"])
+toyokeizai.net##.ad-container
+toyokeizai.net##article[class*="g-a-pickup"]
+diamond.jp##[id^="gpt-dol-"]
+cinematoday.jp##.fullwidth:has([id^="div-gpt-ad"])
+jiji.com###sp-overlay
+yomiuri.co.jp##.home-ad-wide-top
+yomiuri.co.jp##div[class$="__ads"]
+yomiuri.co.jp##.home-ad-bnr-side
+yomiuri.co.jp##.p-ad-infeed
+yomiuri.co.jp##[id^="ad_dfp_"]
+asahi.com##.p-topBanner:has(> .ad)
+mynavi.jp##li.articleList_listNode:has([id^="div-gpt-ad"])
+mynavi.jp###rotationBannerTop
+sanspo.com##.gptAd
+matome.eternalcollegest.com##.RectangleAdTemp
+jin115.com##.gam-ad-inline
+jin115.com##div:has(> iframe[id^="IFTG"])
+||ssp.getallmedia.com^$third-party
+toyokeizai.net##.c-g-a
+mynavi.jp##[class*="c-sideBanner_"]
+news.yahoo.co.jp##div:has(> [id^="yads_"]:empty)
+gendai.media##.flex.justify-center:has(> [class*="md:hidden"]):not(:has(p,a,img,h1,h2,h3,ul,button,span,input,svg))
+yahoo.co.jp##[id^="yads_all_"]:has(a)
+yahoo.co.jp###ad-fixed-banner
+mynavi.jp##.articleBnr_ydn
+mynavi.jp##.overLayBnr
+game8.jp###side-col:empty
+! サンスポ・スポーツ報知も Ad-Shield が打ち消すので残る
