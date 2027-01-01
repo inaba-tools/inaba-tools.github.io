@@ -404,11 +404,22 @@ html.dark .task .no{color:#111}
 .stp .nw2{color:var(--blue)}.stp .nw2:before{background:var(--blue)}
 .stp .now{color:var(--dn)}.stp .now:before{background:var(--dn)}
 .nx2.tap{cursor:pointer}.nx2 .cv{margin-left:auto;color:var(--mute);font-style:normal;font-size:22px}.wk .c[data-list]{cursor:pointer}
+/* 月の暦の入口（koyomi.js）を出している間は、前の画面を隠す */
+html.ky-on .app,html.ky-on .tabs,html.ky-on .sub,html.ky-on .sheet,html.ky-on .sbg,html.ky-on .ask,html.ky-on .toast{display:none!important}
+html.ky-on,html.ky-on body{background:#f2f2f7}html.ky-on.dark,html.ky-on.dark body{background:#000}
 </style>
 </head>
 <body>
 <script>(function(){var t='auto';try{t=(JSON.parse(localStorage.getItem('kd_set')||'{}').theme)||'auto'}catch(e){}
 var d=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark')})()</script>
+<script>(function(){/* 最初に出す画面を決める。アプリ本体が kd_dev を書く前に動かす。初めての人＝月の暦、前から使っている人＝今まで通り */
+var m='koyomi';try{var L=localStorage,v=L.getItem('kd_iri');
+if(!v){v=['kd_dev','kd_set','kd_rec','kd_rec_bunbai','kd_ses','kd_tab'].some(function(k){return L.getItem(k)!==null})?'app':'koyomi';L.setItem('kd_iri',v)}
+if(v==='koyomi'&&L.getItem('kd_ses')){v='app';L.setItem('kd_iri',v)}
+m=v}catch(e){}
+var q=location.search,o=m==='koyomi'?'first':null;
+if(/[?&]koyomi(=|&|$)/.test(q))o=m==='app'?'app':'first';else if(/[?&]tab=/.test(q))o=null;
+if(o){window.KD_IRI=o;document.documentElement.classList.add('ky-on')}})()</script>
 <script>(function(){/* ダークモードのときはタブのアイコンも暗い版に */
 function sw(){var d=document.documentElement.classList.contains('dark');var f=document.querySelector('link[rel=icon]');if(f)f.href=d?'favicon-dark.png':'favicon.png'}
 new MutationObserver(sw).observe(document.documentElement,{attributes:true,attributeFilter:['class']});sw()})()</script>
@@ -513,9 +524,11 @@ new MutationObserver(sw).observe(document.documentElement,{attributes:true,attri
 <div class="ask" id="ask"><p id="askT"></p><div class="btn2"><button class="btn sec" id="askN">まだ</button><button class="btn" id="askY">申し込んだ</button></div></div>
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB" hidden>元に戻す</button></div>
 
+<script src="koyomi.js?v=1798803362" onerror="document.documentElement.classList.remove('ky-on')"></script>
+<script>if(window.KD_IRI){try{KOYOMI.open(KD_IRI)}catch(e){document.documentElement.classList.remove('ky-on')}}</script>
 <script src="budoux.js"></script>
 <script>
-const BUILD='1794481354';
+const BUILD='1798803362';
 // 新しい版が出ていたら、自動で読み込み直す（ホーム画面アプリでもすぐ反映）
 (async()=>{try{const t=await (await fetch('./?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&!sessionStorage.getItem('kd_rl'+m[1])){sessionStorage.setItem('kd_rl'+m[1],'1');location.replace('./?v='+m[1]+location.hash)}}catch(e){}})();
 const API='https://script.google.com/macros/s/AKfycbxp2NJyQCnSduboXEaXFN0kndza6-0-zqrJN_0W9tLhBymhxRO8mLlT-dcZgI5lcvLr0A/exec';
@@ -576,7 +589,7 @@ const saveSes=()=>{try{SES?localStorage.setItem('kd_ses',JSON.stringify({s:SES,u
 function setSes(s,u){SES=s;USER=u;saveSes();gaccRender()}
 async function sync(kind,id){try{await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({type:'log',s:SES||undefined,kind,code:id,xp:0,memo:REC[kind][id]||{st:'clear'}})})}catch(e){}}
 // 記録をまるごと置きかえる（null で消す）
-function putRec(kind,id,v){if(v)REC[kind][id]={...v,at:Date.now()};else delete REC[kind][id];saveLocal(kind);sync(kind,id)}
+function putRec(kind,id,v){try{localStorage.setItem('kd_iri','app')}catch(e){}/* 記録を付けた人は、次からこの画面を最初に出す */if(v)REC[kind][id]={...v,at:Date.now()};else delete REC[kind][id];saveLocal(kind);sync(kind,id)}
 const snap=(k,id)=>REC[k][id]?JSON.parse(JSON.stringify(REC[k][id])):null;
 async function loadRemote(){try{const r=await fetch(API+'?action=state'+(SES?'&s='+encodeURIComponent(SES):''));const j=await r.json();if(j.ok===false&&j.error==='session'){setSes(null,null);toast('ログインが切れました。もう一度ログインしてね');return}if(j.user){USER=j.user;saveSes();gaccRender()}const logs=(j.state&&j.state.logs)||[];
   KINDS.forEach(kind=>{const L=logs.filter(l=>l.kind===kind);if(!L.length)return;const m={};
@@ -799,6 +812,7 @@ function renderToday(){const box=$('#todayBody');const D=todayData();const t=tod
   if(done.length)B.push({h:56,s:`<button class="donebar" data-list="done"><span class="st fin"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>済んだ</span>${done.length}個<i class="cv">›</i></button>`});
   if(D.money.length&&T.length){const m=D.money.reduce((a,x)=>a+x.tot,0);B.push({h:66,s:`<div class="lns">${lnRow(li('yen','#e37400'),'入れておくお金',`${D.money.length}社`,`<div class="amt"><b class="num">約${man(m)}</b></div>`,`data-list="money"`)}</div>`})}
   if(!ownAccs().length&&brokers.length)B.push({h:66,s:`<div class="lns">${lnRow(li('bank','#5f6368'),'証券口座を選ぶ','使う会社を選ぶと、申込先が出ます','',`data-sub="acct"`)}</div>`});
+  B.push({h:66,s:`<div class="lns">${lnRow(li('cal','#5f6368'),'月の暦で見る','証券会社ごとに、申し込める期間が分かります','',`data-koyomi`)}</div>`});
   const P=live.filter(x=>x.o.k!=='pre').sort((a,b)=>(a.n.skip?1:0)-(b.n.skip?1:0)||(a.n.d?+a.n.d:9e15)-(b.n.d?+b.n.d:9e15));
   if(P.length){B.push({h:42,s:`<div class="sech">申し込んだものの進み具合</div>`});
     P.forEach(({o,n})=>{const due=n.d&&n.d<=t;B.push({h:86,w:'pcs',s:`<button class="pc ${n.skip?'skip':''}" data-open="${o.kind}|${esc(o.id)}"><div class="r1">${kic(o.kind)}<span class="nm">${esc(o.name)}</span><span class="nl ${due?'due':''}">${n.d?(due&&+n.d===+t?'今日':dSh(n.d))+' '+n.l:n.l}</span></div>${n.skip?'':`<div class="stp">${stepsOf(o)}</div>`}</button>`})})}
@@ -1004,6 +1018,9 @@ function toast(t){undoS=null;$('#toastB').hidden=true;$('#toastT').textContent=t
 function toastUndo(t,kind,id,prev){toast(t);undoS={kind,id,prev};$('#toastB').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{$('#toast').classList.remove('on');undoS=null},5500)}
 $('#toastB').onclick=()=>{if(!undoS)return;const u=undoS;undoS=null;putRec(u.kind,u.id,u.prev);renderAll();toast('元に戻しました')};
 
+// ---- 月の暦（koyomi.js） ----
+document.addEventListener('click',e=>{if(e.target.closest('[data-koyomi]')&&window.KOYOMI)KOYOMI.open('app')});
+
 // ---- タブ ----
 function goTab(p){document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.p===p));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='p-'+p));window.scrollTo(0,0);
   try{localStorage.setItem('kd_tab',p)}catch(_){}if(p==='plan')renderPlan();if(p==='rec')renderRec();if(p==='today')renderToday();const pg=$('#p-'+p);if(pg){Object.keys(CU).forEach(k=>{if(k.startsWith('p-'+p))delete CU[k]});countUp(pg)}}
@@ -1206,7 +1223,7 @@ async function load(){
   Object.entries(fst||{}).forEach(([c,f])=>{const y=Object.assign({},yosoData[c]||{});if(!y.first&&f.open)y.first=f.open;if(f.close)y.close=f.close;yosoData[c]=y});
   brokers=(bk&&bk.items)||[];
   try{const u=(await (await fetch('data/updated.txt?'+Date.now())).text()).trim();const d=new Date(u);if(!isNaN(d))document.querySelectorAll('.upd').forEach(el=>el.textContent=`データ更新 ${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`)}catch(e){}
-  renderAll();loadRemote()}
+  window.KD_READY=1;renderAll();loadRemote()}
 // 通知から開いたとき
 const qTab=new URLSearchParams(location.search).get('tab');
 if(qTab==='rec')goTab(qTab);
