@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>証券会社ごとのIPO抽選の日程｜KABU DROP</title>
+<meta name="description" content="証券会社ごとに、申し込める株の抽選（IPO）の日程が分かります。">
+<link rel="canonical" href="https://inaba-tools.github.io/kabu-drop/broker/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="KABU DROP">
+<meta property="og:title" content="証券会社ごとのIPO抽選の日程｜KABU DROP"><meta property="og:description" content="証券会社ごとに、申し込める株の抽選（IPO）の日程が分かります。">
+<meta property="og:url" content="https://inaba-tools.github.io/kabu-drop/broker/"><meta property="og:image" content="https://inaba-tools.github.io/kabu-drop/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../favicon.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "KABU DROP", "item": "https://inaba-tools.github.io/kabu-drop/"}, {"@type": "ListItem", "position": 2, "name": "証券会社ごとのIPO抽選の日程", "item": "https://inaba-tools.github.io/kabu-drop/broker/"}]}</script>
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#000;--sub:#6c6c70;--line:#c6c6c8;--tint:#5f7a1e;--ontint:#fff;--press:#e5e5ea;--up:#248a3d;--m:88%;--mc:#000}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#fff;--sub:#98989f;--line:#38383a;--tint:#a9c95a;--ontint:#16200a;--press:#2c2c2e;--up:#30d158;--m:65%;--mc:#fff}}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:15px/20px -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%;overflow-wrap:anywhere;line-break:strict;word-break:auto-phrase}
+a{color:inherit;text-decoration:none}:focus-visible{outline:3px solid var(--tint);outline-offset:-3px}
+main{display:block;max-width:430px;margin:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.s{display:block}.nw{display:inline-block}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.home{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 20px;font-size:14px;font-weight:600;color:var(--sub)}
+.home img{width:22px;height:22px;border-radius:6px}
+h1{font-size:23px;line-height:29px;font-weight:700;letter-spacing:-.02em;padding:0 20px}
+.ans{padding:4px 20px 0}
+.tabs>input{position:absolute;opacity:0;width:1px;height:1px}
+.seg{display:flex;margin:8px 16px 0;padding:2px;border-radius:24px;background:var(--press)}
+.seg label{flex:1;display:grid;place-items:center;min-height:44px;border-radius:22px;font-weight:600;cursor:pointer}
+.pane{display:none}
+#t1:checked~#p1,#t2:checked~#p2,#t3:checked~#p3,#t4:checked~#p4{display:block}
+#t1:checked~.seg [for=t1],#t2:checked~.seg [for=t2],#t3:checked~.seg [for=t3],#t4:checked~.seg [for=t4]{background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.14)}
+#t1:focus-visible~.seg [for=t1],#t2:focus-visible~.seg [for=t2],#t3:focus-visible~.seg [for=t3],#t4:focus-visible~.seg [for=t4]{outline:3px solid var(--tint)}
+.card{background:var(--card);border-radius:26px;margin:8px 16px 0;overflow:hidden}
+.ms{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.ms::-webkit-scrollbar{display:none}
+.mo{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;padding:0 8px 6px}
+.mo h3{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;line-height:22px;padding:10px 10px 4px}
+.mo h3 small{font-size:12px;font-weight:400;color:var(--sub)}
+.wd,.wk{display:grid;grid-template-columns:repeat(7,1fr);position:relative}
+.wd i{font-style:normal;font-size:11px;line-height:16px;font-weight:600;text-align:center;color:var(--sub)}
+.wk i{font-style:normal;font-size:16px;line-height:28px;text-align:center}.wk .o{color:var(--sub)}
+.wk span{display:inline-block;width:28px;height:28px;border-radius:50%}.wk .t span{background:var(--tint);color:var(--ontint);font-weight:600}
+.ev{position:absolute;height:14px;font-size:10.5px;line-height:14px;font-weight:600;padding-left:5px;white-space:nowrap;overflow:hidden;border-radius:4px;background:var(--cbg)}
+.ev.a{border-top-left-radius:0;border-bottom-left-radius:0}.ev.z{border-top-right-radius:0;border-bottom-right-radius:0}
+@supports (color:color-mix(in srgb,red 50%,blue)){.ev{background:color-mix(in srgb,var(--c) 20%,var(--card));color:color-mix(in srgb,var(--c) var(--m),var(--mc))}}
+.r{display:flex;align-items:center;gap:10px;min-height:48px;padding:7px 14px 7px 16px;position:relative}
+.r+.r:before,.lead+.r:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--line)}a.r:active{background:var(--press)}
+.tx{flex:1}.r small{display:block;font-size:13px;line-height:18px;color:var(--sub)}
+.bar{align-self:stretch;flex:none;width:4px;border-radius:2px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.name{font-weight:600}
+.amt{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.two{display:block;font-size:13px;line-height:18px}.two .up{color:var(--up);font-weight:600}
+.r .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch{flex:none;width:8px;height:14px;stroke:var(--line);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.head{font-size:20px;line-height:26px;font-weight:700;padding:11px 16px 0;letter-spacing:-.01em}
+.lead{padding:1px 16px 8px;font-size:12px;line-height:17px;color:var(--sub)}
+.res .r{min-height:46px;padding-top:5px;padding-bottom:5px}.res small{line-height:16px;font-size:12px}
+.val{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.val.up{color:var(--up)}
+.rule{padding:11px 16px}
+.ft{padding:6px 28px 0;font-size:12px;line-height:17px;color:var(--sub)}
+.q{display:flex;align-items:center;justify-content:center;min-height:44px;margin:4px 16px 0;color:var(--tint);text-align:center}
+.cta{display:grid;place-items:center;min-height:44px;margin:10px 16px 0;border-radius:22px;background:var(--tint);color:var(--ontint);font-weight:600}
+footer{padding:6px 16px 0;font-size:12px;line-height:17px;color:var(--sub);text-align:center}
+footer a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;text-decoration:underline}
+footer a.cta{display:grid;margin:0 0 6px;text-decoration:none;font-size:15px}
+.list{margin-top:6px}.list .r{min-height:44px;padding-top:4px;padding-bottom:4px}
+.links{display:flex;justify-content:center;gap:8px}.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-size:13px;color:var(--tint)}
+@media (max-height:660px){.home{padding-top:0}h1{font-size:20px;line-height:25px}.ans{padding-top:2px;font-size:14px;line-height:19px}.seg{margin-top:4px}.card{margin-top:6px}.r{padding-top:4px;padding-bottom:4px}.res .r{min-height:44px;padding-top:3px;padding-bottom:3px}.rule{padding-top:8px;padding-bottom:8px}.mo h3{padding-top:6px;padding-bottom:0}.ft{padding-top:4px;font-size:11px;line-height:14px}footer{padding-top:0;font-size:11px;line-height:14px}footer a.cta{margin-top:6px;margin-bottom:4px}.q{margin-top:0}}
+</style></head><body><main>
+<a class="home" href="../"><img src="../icon-192.png" alt="" width="24" height="24">KABU DROP</a>
+<h1>証券会社ごとのIPO抽選の日程</h1><div class="card list"><a class="r" href="rakuten.html"><span class="tx">楽天証券</span><span class="val">これから1社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="sbi.html"><span class="tx">SBI証券</span><span class="val">これから4社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="nomura.html"><span class="tx">野村證券</span><span class="val">これから2社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="matsui.html"><span class="tx">松井証券</span><span class="val">これから3社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="dmm.html"><span class="tx">DMM 株</span><span class="val">これから0社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="monex.html"><span class="tx">マネックス証券</span><span class="val">これから2社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="nikko.html"><span class="tx">SMBC日興証券</span><span class="val">これから3社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="mizuho.html"><span class="tx">みずほ証券</span><span class="val">これから2社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="daiwa.html"><span class="tx">大和証券</span><span class="val">これから5社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="okasan.html"><span class="tx">岡三証券</span><span class="val">これから3社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="tokaitokyo.html"><span class="tx">東海東京証券</span><span class="val">これから1社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="esmart.html"><span class="tx">三菱UFJ eスマート証券</span><span class="val">これから3社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a><a class="r" href="iwaicosmo.html"><span class="tx">岩井コスモ証券</span><span class="val">これから2社</span><svg class="ch" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg></a></div><div class="links"><a href="../?koyomi">暦の画面を開く</a><a href="../privacy.html">プライバシーポリシー</a></div>
+</main><script src="/kabu-drop/kd.js" defer></script></body></html>

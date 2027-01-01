@@ -634,6 +634,7 @@ def index_page():
     h += '<a class="btn" href="../">今日申し込める株をKABU DROPで見る</a>\n'
     h += '<a class="sub" href="week.html">今週申し込めるIPOの一覧 ›</a>\n'
     h += '<a class="sub" href="../bunbai/">立会外分売の予定と結果 ›</a>\n'
+    h += '<a class="sub" href="../broker/">証券会社ごとの日程 ›</a>\n'
     if done:
         h += '<div class="sec"><h2>上場した株と、当たった人の結果</h2><p class="note">多くの株は100株から買えます。<br>その株数を上場した日の最初の値段で売った場合の差です。</p><div class="list">'
         for i in done:
@@ -788,6 +789,11 @@ def sitemap():
     for i in items:
         last = modified(i)
         urls.append((f'{BASE}ipo/{i["code"]}.html', last, 'daily' if status(i) != '上場済み' else 'monthly', '0.7'))
+    # 証券会社ごとのページ（broker_pages.py が作った分）
+    bdir = os.path.join(ROOT, 'kabu-drop', 'broker')
+    for fn in sorted(os.listdir(bdir)) if os.path.isdir(bdir) else []:
+        if fn.endswith('.html'):
+            urls.append((BASE + 'broker/' + ('' if fn == 'index.html' else fn), TODAY, 'daily', '0.9'))
     urls.append((BASE + 'privacy.html', datetime.date(2026, 12, 21), 'yearly', '0.3'))
     s = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     for u, d, c, p in urls:
