@@ -6,9 +6,11 @@
 var D_ = document, HTML = D_.documentElement;
 
 // ---- 色（ライト／ダークは index.html の html.dark に合わせる。独自の値は中まで引き継がれる） ----
-var PAGE_CSS = '#ky{display:none;color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#000;--sub:#6c6c70;--val:#77777c;--line:#c6c6c8;--tint:#5f7a1e;--ontint:#fff;--press:#e5e5ea;--glass:rgba(255,255,255,.72);--edge:rgba(255,255,255,.9);--sheet:#f2f2f7;--cell:#fff;--up:#248a3d;--grab:#c4c4c7;--m:88%;--mc:#000}'
-  + 'html.dark #ky{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#fff;--sub:#98989f;--val:#98989f;--line:#38383a;--tint:#a9c95a;--ontint:#16200a;--press:#2c2c2e;--glass:rgba(60,60,64,.66);--edge:rgba(255,255,255,.16);--sheet:#1c1c1e;--cell:#2c2c2e;--up:#30d158;--grab:#5a5a5e;--m:65%;--mc:#fff}'
-  + 'html.ky-on #ky{display:block}';
+var PAGE_CSS = '#ky{display:none;color-scheme:light;--bg:#f2f2f7;--card:#fff;--ink:#000;--sub:#6c6c70;--val:#77777c;--line:#c6c6c8;--tint:#5f7a1e;--ontint:#fff;--press:#e5e5ea;--glass:rgba(255,255,255,.72);--edge:rgba(255,255,255,.9);--sheet:#f2f2f7;--cell:#fff;--up:#248a3d;--grab:#c4c4c7;--m:88%;--mc:#000;--amt:#c8430a;--warn:#3c3c43}'
+  + 'html.dark #ky{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#fff;--sub:#98989f;--val:#98989f;--line:#38383a;--tint:#a9c95a;--ontint:#16200a;--press:#2c2c2e;--glass:rgba(60,60,64,.66);--edge:rgba(255,255,255,.16);--sheet:#1c1c1e;--cell:#2c2c2e;--up:#30d158;--grab:#5a5a5e;--m:65%;--mc:#fff;--amt:#ff8a4c;--warn:#c7c7cc}'
+  + 'html.ky-on #ky{display:block}'
+  // 前の画面はスクロールを止めているので、暦の入口を出している間は戻す（証券会社の一覧などが下まで見える様に）
+  + 'html.ky-on,html.ky-on body{height:auto;overflow:visible}';
 
 var CSS = [
 '*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}',
@@ -33,6 +35,19 @@ var CSS = [
 '#dim{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .3s;touch-action:none}#dim.on{opacity:1;pointer-events:auto}',
 '#sh{position:fixed;left:8px;right:8px;bottom:8px;max-width:414px;margin:auto;max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px);overflow:auto;overscroll-behavior:contain;background:var(--sheet);border-radius:38px;padding-bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateY(calc(100% + 20px));visibility:hidden;transition:transform .42s cubic-bezier(.22,1,.36,1),visibility .42s;touch-action:none}#sh.on{transform:none;visibility:visible}#sh.sc{touch-action:pan-y}#sh .li{background:var(--cell)}#sh .gl{background:var(--cell);margin:8px 16px 0}.gr{width:36px;height:5px;border-radius:3px;background:var(--grab);margin:6px auto 0}#sh h2{font-size:24px;line-height:30px;letter-spacing:-.02em;padding:12px 22px 0}#sh .sub{padding-left:22px;padding-right:22px}',
 '#sd{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}',
+// 最初の2画面（in1・in2）。絵は画面の上端まで。高さが足りない時は絵が縮む
+'main.iris{padding:0}.iri{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-bottom:env(safe-area-inset-bottom);text-align:center}.iri>*{flex:none}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
+'.iri>.pic{position:relative;flex:0 1 calc(min(100vw,430px) * .735);min-height:140px;overflow:hidden;border-radius:0 0 26px 26px}.pic img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:50% 90%}#in2 .pic img{object-position:50% 10%}.pic .bk{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:16px}',
+'.iri>.bub{position:relative;z-index:1;align-self:center;background:var(--card);border-radius:22px;margin-top:-18px;padding:7px 20px;font-size:18px;line-height:25px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.14)}',
+'.from{margin-top:10px;font-size:min(30px,8vw);line-height:1.2;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}.from small,.to small{font-size:.67em;font-weight:700}.from b{font-weight:900}',
+'.to{font-size:min(58px,14.6vw);line-height:1.15;font-weight:900;letter-spacing:-.02em;white-space:nowrap;color:var(--amt);font-variant-numeric:tabular-nums}.to small{font-size:max(11px,.35em)}.up{display:inline-block;position:relative}.up i{font-style:normal}.up .size{visibility:hidden}.up .now{position:absolute;top:0;right:0}',
+'.why{margin-top:2px;padding:0 8px;font-size:min(16px,4.3vw);line-height:1.4;font-weight:700}',
+'.iri>.zero{margin:10px 16px 0;padding:10px 4px;background:var(--card);border-radius:22px;font-size:min(21px,5.3vw);line-height:1.45;font-weight:900;white-space:nowrap}.zero em{font-style:normal;color:var(--tint);font-size:1.28em}',
+'.warn{margin-top:8px;padding:0 6px;font-size:max(11px,min(13px,3.5vw));line-height:1.5;color:var(--warn)}',
+'.iri h1{margin-top:12px;padding:0 12px;font-size:min(30px,8vw);line-height:1.35;font-weight:900}',
+'.st{list-style:none;padding:0;text-align:start}.iri>.st{margin:10px 16px 0;background:var(--card);border-radius:22px}.st li{margin-inline-start:18px;padding:9px 12px 9px 0}.st li+li{border-top:1px solid var(--line)}.st b{display:block;font-size:min(20px,5.4vw);line-height:1.4}.st span{display:block;font-size:max(11px,min(14px,3.6vw));line-height:1.45;color:var(--sub)}',
+'.iri>.bt{margin-top:auto;padding-top:10px}.bt .cta{width:calc(100% - 32px);margin-top:0;font-size:18px;font-weight:700;text-align:center}.bt .note{padding:6px 12px 0;font-size:11px;line-height:1.45;color:var(--sub)}.bt .note span{display:inline-block}.bt .note:last-child{padding-bottom:12px}.bt .q{margin-top:2px}',
+'@media (max-height:660px){.from{margin-top:6px}.iri>.zero{margin-top:7px;padding-top:7px;padding-bottom:7px}.warn{margin-top:6px}.iri h1{margin-top:8px}.iri>.st{margin-top:6px}.st li{padding-top:6px;padding-bottom:6px}.iri>.bt{padding-top:8px}.bt .cta{height:48px}#in2 .bt .note{padding-bottom:10px}}',
 '@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}'
 ].join('\n');
 
@@ -41,7 +56,20 @@ var TICK = '<svg width="16" height="13" viewBox="0 0 16 13" style="margin-inline
 var BACK = '<svg width="11" height="19" viewBox="0 0 11 19"><path d="M9.500 1.500l-8 8 8 8"/></svg>';
 var backBtn = function (to) { return '<div class="nav"><button class="gl c" data-go="' + to + '" aria-label="戻る">' + BACK + '</button></div>'; };
 
-var MARKUP = '<div class="root"><main>'
+// 最初の2画面。抽選で買えた例（akippa）と、去年の上場の数字は、書き換える時は kabu-data で確かめる
+var INTRO = '<section id="in1" class="iri" hidden><div class="pic"><img id="p1" alt="" width="786" height="600"></div><p class="bub">え、倍以上！？</p>'
+  + '<p class="from">57,000円<small> が、</small><b>8日後に</b></p>'
+  + '<p class="to"><span class="up" aria-hidden="true"><i class="size">124,400円</i><i class="now" id="amt">124,400円</i></span><span class="sr">124,400円</span><small> に</small></p>'
+  + '<p class="why">抽選で買えた株を、最初の日に売った場合</p>'
+  + '<p class="zero">申し込みは <em>0円</em>　外れても <em>0円</em></p>'
+  + '<p class="warn">買った後に、下がって損をする事も有ります。<br>去年の40社は、20社が上がり、19社が下がりました。</p>'
+  + '<div class="bt"><button class="cta" data-go="in2">どうやるの？</button><p class="note"><span>2026年9月に上場したakippa、100株の例。</span><span>8日は抽選の日から。</span><br><span>去年の40社は3〜12月の上場分。</span><span>税金と手数料は入れていません。</span></p><button class="q" data-old="keep">前から使っている人はこちら</button></div></section>'
+  + '<section id="in2" class="iri" hidden><div class="pic"><img id="p2" alt="" width="786" height="600"><button class="gl c bk" data-go="in1" aria-label="戻る">' + BACK + '</button></div><p class="bub">これだけ？</p>'
+  + '<h1>流れは、3つだけ</h1>'
+  + '<ol class="st"><li><b>スマホで申し込む</b><span>0円。証券会社の口座が要ります</span></li><li><b>当たったら、買う</b><span>外れる方が多いです。外れたら0円のまま</span></li><li><b>最初の日に、売る</b><span>上がっていれば増える。下がっていれば減る</span></li></ol>'
+  + '<div class="bt"><button class="cta" data-go="pick">次に申し込める日を見る</button><p class="note">先にお金を入れておく証券会社も有ります。</p></div></section>';
+
+var MARKUP = '<div class="root"><main>' + INTRO
   + '<section id="pick"><div id="pb" hidden>' + backBtn('cal') + '</div><div id="ps" style="height:14px"></div><h1>どこの証券会社を<br>使っていますか？</h1><p class="sub">そこで申し込める、株の抽選を出します。<br>NISAをしていなくても大丈夫です。</p>'
   + '<div class="li" id="big"></div><div class="li"><button class="r" data-go="other">ほかの証券会社' + CHEV + '</button><button class="r" data-go="bank">銀行・郵便局' + CHEV + '</button><button class="r" data-b="すべて">まだ口座が無い' + CHEV + '</button></div>'
   + '<button class="q" id="old" data-old="keep">前から使っている人はこちら</button></section>'
@@ -157,6 +185,7 @@ function smallNames() {
 
 // ---- 画面 ----
 var host = null, root = null, on = false, from = 'first', cur = null, page = 'pick', E = [], M = [], last = null;
+var intro = false, counted = false; // intro：最初の2画面から始めた／counted：金額の数え上げは1回だけ
 var $ = function (i) { return root.getElementById(i); };
 
 function rowsHTML(names) {
@@ -219,13 +248,39 @@ function calendar() {
   ms.scrollLeft = k * ms.clientWidth;
   fit();
 }
+// 2枚目の絵は、1枚目が出てから読む
+function pictures(id) {
+  var a = $('p1'), b = $('p2');
+  var next = function () { if (!b.getAttribute('src')) b.src = 'iri/2.webp'; };
+  if (id === 'in2') next();
+  if (!a.getAttribute('src')) { a.onload = a.onerror = next; a.src = 'iri/1.webp'; }
+}
+function countUp() {
+  if (counted) return;
+  counted = true;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var el = $('amt'), t0 = null, A = 57000, Z = 124400;
+  var put = function (v) { el.textContent = v.toLocaleString('en-US') + '円'; };
+  var step = function (t) {
+    if (t0 === null) t0 = t;
+    var k = Math.min(1, (t - t0) / 900);
+    put(k < 1 ? Math.round((A + (Z - A) * (1 - Math.pow(1 - k, 3))) / 100) * 100 : Z);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  put(A);
+  requestAnimationFrame(step);
+}
 function show(id) {
   page = id;
-  ['pick', 'other', 'bank', 'cal'].forEach(function (s) { $(s).hidden = s !== id; });
-  if (id === 'cal') { $('ms').style.height = ''; $('ms').scrollLeft = 0; calendar(); }
+  ['in1', 'in2', 'pick', 'other', 'bank', 'cal'].forEach(function (s) { $(s).hidden = s !== id; });
+  var iri = id === 'in1' || id === 'in2';
+  root.querySelector('main').className = iri ? 'iris' : '';
+  if (iri) { pictures(id); if (id === 'in1') countUp(); }
+  else if (id === 'cal') { $('ms').style.height = ''; $('ms').scrollLeft = 0; calendar(); }
   else {
     lists();
-    var back = !!(cur && mem.get());
+    var saved = !!(cur && mem.get()), back = saved || intro;
+    $('pb').querySelector('button').setAttribute('data-go', saved ? 'cal' : 'in2');
     $('pb').hidden = !back; $('ps').hidden = back;
     $('old').hidden = from === 'app';
   }
@@ -374,7 +429,8 @@ function open(f) {
   cur = saved || (from === 'app' ? ALL : null);
   if (state === 'err') state = 'idle';
   load();
-  show(cur ? 'cal' : 'pick');
+  intro = from === 'first' && !saved; // 初めての人で、まだ証券会社を選んでいない時
+  show(intro ? 'in1' : cur ? 'cal' : 'pick');
 }
 function close() {
   if (!on) return;
